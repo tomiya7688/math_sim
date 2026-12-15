@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from math_sim.user_functions.approval import ExecutionApproval
 from math_sim.user_functions.contracts import FunctionSpec
 from math_sim.user_functions.providers import create_provider
 
@@ -20,6 +21,13 @@ class UserFunctionIntegralResult:
     provider: str
 
 
+# {
+#   責務: [monte_carlo_integrate_user_function: user functionをMonte Carlo法で積分する],
+#   処理: [1: 入力とsample数を検証する, 2: approval付きproviderを作る, 3: batch評価して推定値を返す],
+#   引数: [spec: 関数仕様, lower: 下限, upper: 上限, samples: 標本数, seed: 乱数seed, batch_size: batch幅, approval: Python/native実行承認],
+#   戻り値: [積分推定値・誤差・再現情報],
+#   エラー: [入力不正、未承認任意コード、不正な結果では失敗する]
+# }
 def monte_carlo_integrate_user_function(
     spec: FunctionSpec,
     lower: float,
@@ -28,6 +36,7 @@ def monte_carlo_integrate_user_function(
     seed: int | None = None,
     *,
     batch_size: int = 4096,
+    approval: ExecutionApproval | None = None,
 ) -> UserFunctionIntegralResult:
     """Integrate any registered 1-D user function using batched Monte Carlo calls."""
     spec.validate()
@@ -38,7 +47,7 @@ def monte_carlo_integrate_user_function(
     if not lower < upper:
         raise ValueError("lower bound must be less than upper bound")
 
-    provider = create_provider(spec)
+    provider = create_provider(spec, approval=approval)
     rng = np.random.default_rng(seed)
     xs = rng.uniform(lower, upper, size=samples)
     ys = np.empty(samples, dtype=float)
@@ -56,7 +65,9 @@ def monte_carlo_integrate_user_function(
 
     width = upper - lower
     estimate = width * float(np.mean(ys))
-    stderr = width * float(np.std(ys, ddof=1)) / np.sqrt(samples) if samples > 1 else 0.0
+    stderr = (
+        width * float(np.std(ys, ddof=1)) / np.sqrt(samples) if samples > 1 else 0.0
+    )
     return UserFunctionIntegralResult(
         samples=samples,
         lower=lower,
