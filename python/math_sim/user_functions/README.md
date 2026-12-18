@@ -8,7 +8,7 @@ This package evaluates numeric functions supplied as restricted expressions, Pyt
 
 The package validates function specifications, performs static preflight checks, enforces request/response limits, and launches external workers. The `expression` provider uses a restricted parser. Python and native code run with the current operating-system user's permissions and are not sandboxed.
 
-A `FunctionSpec` or JSON field cannot grant execution permission. A trusted application UI must show the provider, canonical path, Python entry point, SHA-256, security report, and current-user permission before calling `authorize_user_code`. Never expose that confirmation callback through an agent or external JSON command. The current application has no user-function approval screen; do not expose Python/native execution from an app command until the trusted approval surface is connected.
+A `FunctionSpec` or JSON field cannot grant execution permission. The Monte Carlo user-function dialog shows the provider, canonical path, Python entry point, SHA-256, security report, and current-user permission before confirmation. The application service connects the dialog to `authorize_user_code`. Never expose that confirmation callback through an agent or external JSON command.
 
 ## Structure
 
