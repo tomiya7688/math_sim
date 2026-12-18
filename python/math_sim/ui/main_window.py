@@ -107,6 +107,7 @@ class MainWindow(tk.Tk):
             "monte_carlo": MonteCarloPage(
                 self.page_host,
                 self.services.monte_carlo,
+                self.services.user_functions,
             ),
             "random_tree": RandomTreePage(
                 self.page_host,

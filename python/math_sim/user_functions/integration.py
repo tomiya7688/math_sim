@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-
-import numpy as np
+from subprocess import SubprocessError
 
 from math_sim.user_functions.approval import ExecutionApproval
 from math_sim.user_functions.contracts import FunctionSpec
@@ -39,6 +38,8 @@ def monte_carlo_integrate_user_function(
     approval: ExecutionApproval | None = None,
 ) -> UserFunctionIntegralResult:
     """Integrate any registered 1-D user function using batched Monte Carlo calls."""
+    import numpy as np
+
     spec.validate()
     if samples <= 0:
         raise ValueError("samples must be greater than 0")
@@ -55,7 +56,12 @@ def monte_carlo_integrate_user_function(
     for start in range(0, samples, batch_size):
         end = min(start + batch_size, samples)
         rows = [[float(x)] for x in xs[start:end]]
-        values = provider.evaluate_many(rows, {"simulation": "monte_carlo_integral"})
+        try:
+            values = provider.evaluate_many(
+                rows, {"simulation": "monte_carlo_integral"}
+            )
+        except SubprocessError as exc:
+            raise RuntimeError(f"User function process failed: {exc}") from exc
         if len(values) != len(rows):
             raise ValueError("user function returned an unexpected batch length")
         ys[start:end] = np.asarray(values, dtype=float)

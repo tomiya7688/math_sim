@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from math_sim.engines.maze import generate_and_solve_maze
@@ -9,6 +9,7 @@ from math_sim.engines.monte_carlo import MonteCarloIntegralResult, integrate_exp
 from math_sim.engines.perceptron import train_logic_gate as train_perceptron
 from math_sim.engines.random_tree import generate_tree
 from math_sim.navigation import NavigationModel
+from math_sim.application.user_functions import UserFunctionService
 
 
 class MazeSimulationService:
@@ -154,6 +155,7 @@ class ApplicationServices:
     random_tree: RandomTreeService
     perceptron: PerceptronService
     mlp: MlpService
+    user_functions: UserFunctionService = field(default_factory=UserFunctionService)
 
     @classmethod
     def default(cls) -> "ApplicationServices":

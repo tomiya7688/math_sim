@@ -126,7 +126,7 @@ spec = FunctionSpec(
 )
 ```
 
-The UI must show the full `SecurityReport` and the exact provider/path/hash/OS permission before asking for execution approval. A separate warning override may only acknowledge warnings; critical findings must not expose an override. The app currently has no such screen.
+The Monte Carlo page opens a user-function dialog for file inspection, warning acknowledgement, and a separate execution confirmation. The dialog shows the report and the exact provider, path, hash, entry point, and OS permission. Changes to the selection invalidate approval. Critical findings prevent approval. The application service owns approval and integration so the view can be replaced by the Go parent during migration. Never expose its confirmation callback through an external command.
 
 ## Future isolation requirements
 

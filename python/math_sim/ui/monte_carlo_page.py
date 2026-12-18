@@ -4,13 +4,27 @@ import threading
 import tkinter as tk
 
 from math_sim.application import MonteCarloService
+from math_sim.application.user_functions import UserFunctionService
 from math_sim.ui import theme
+from math_sim.ui.user_function_dialog import UserFunctionDialog
 
 
 class MonteCarloPage(tk.Frame):
-    def __init__(self, parent: tk.Widget, service: MonteCarloService) -> None:
+    # {
+    #   責務: [__init__: 積分画面を構築する],
+    #   処理: [1: サービスを保持して画面を構築する],
+    #   引数: [parent, service, user_functions: 親画面とサービス],
+    #   戻り値: []
+    # }
+    def __init__(
+        self,
+        parent: tk.Widget,
+        service: MonteCarloService,
+        user_functions: UserFunctionService,
+    ) -> None:
         super().__init__(parent, bg=theme.BG)
         self._service = service
+        self._user_functions = user_functions
         self._build()
 
     def _panel(self, parent: tk.Widget) -> tk.Frame:
@@ -127,6 +141,11 @@ class MonteCarloPage(tk.Frame):
             cursor="hand2",
         )
         self.run_button.pack(fill="x", ipady=9, pady=(6, 10))
+        tk.Button(
+            inner,
+            text="User function…",
+            command=lambda: UserFunctionDialog(self, self._user_functions),
+        ).pack(fill="x", pady=(0, 10))
         tk.Label(
             inner,
             textvariable=self.status_var,
