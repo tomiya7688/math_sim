@@ -1,20 +1,17 @@
 # Dataset access
 
-## �ړI
-���[�J���f�[�^�Z�b�g�̃A�N�Z�X���E�����؂���B
+## 目的
+ローカルデータセットのアクセス境界を検証する。
 
-## �Ӗ��Ƌ��E
-�������ꂽ���[�g�Ə����������؂���BOS�u���⋣���h�~�͑ΏۊO�B
-�ڍׂ� [�݌v](../../../docs/dataset-path-scope.md) ���Q�ƁB
+## 責務と境界
+明示されたルートと書込許可を検証する。OS隔離や競合防止は対象外。
+詳細は [設計](../../../docs/dataset-path-scope.md) を参照。
 
-## �\��
-- scope.py: �p�X�̉����Ƌ��͈͂̌��؁B
+## 構成
+scope.py はパスの解決と許可範囲の検証を行う。
 
-## ���s�E�e�X�g
-���|�W�g�����[�g�� python �� PYTHONPATH �ɐݒ肵�A
-`python -m pytest tests/test_dataset_scope.py` �����s����B
+## 実行・テスト
+python を PYTHONPATH に設定し、python -m pytest tests/test_dataset_scope.py を実行する。
 
-## ���o�͂ƃG���[
-DatasetScope �̓f�B���N�g���Ə��������󂯎��B
-authorize �͋����ꂽ��΃p�X��Ԃ��A�͈͊O�⏑���֎~����
-PermissionError �𑗏o����B���݂��Ȃ����[�g�͉������Ɏ��s����B
+## 入出力とエラー
+DatasetScope はルートと書込許可を受け取る。authorize は許可された絶対パスを返す。範囲外や書込禁止時は PermissionError を送出する。
