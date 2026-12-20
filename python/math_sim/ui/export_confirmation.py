@@ -29,18 +29,3 @@ def confirm_external_export(parent: tk.Misc, metadata: ExportMetadata) -> bool:
         icon=messagebox.WARNING,
         default=messagebox.NO,
     )
-
-
-# {
-#   責務: [save_confirmed_result: 確認後に許可範囲へ結果を保存する],
-#   処理: [1: 共有確認を表示する, 2: 承認時だけ保存する],
-#   引数: [parent: 親画面, scope: 許可範囲, path: 保存先, content: 本文, metadata: 分類],
-#   戻り値: [保存した場合は警告、キャンセル時は None]
-# }
-def save_confirmed_result(parent, scope, path, content, metadata):
-    """Save only after the user confirms the disclosure."""
-    from math_sim.data_access.result_writer import write_shared_result
-
-    if not confirm_external_export(parent, metadata):
-        return None
-    return write_shared_result(scope, path, content, metadata, user_confirmed=True)
