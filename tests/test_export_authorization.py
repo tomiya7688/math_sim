@@ -12,7 +12,10 @@ class ExportAuthorizationTests(unittest.TestCase):
         warnings = authorize_external_export(
             ExportMetadata(True, False, 2), user_confirmed=True
         )
-        self.assertEqual(len(warnings), 2)
+        self.assertEqual(
+            warnings,
+            ("Export contains sensitive data", "Small groups may identify individuals"),
+        )
 
     def test_rejects_invalid_group_size(self) -> None:
         with self.assertRaises(ValueError):
