@@ -8,6 +8,7 @@ from math_sim.data_access.export import ExportMetadata, authorize_external_expor
 
 # {
 #   責務: [confirm_external_export: 外部出力の注意を表示して明示的な承認を得る],
+#   処理: [1: 分類と警告を表示する, 2: 明示承認を取得する],
 #   引数: [parent, metadata: 親画面と出力分類],
 #   戻り値: [承認された場合のみ True]
 # }
