@@ -23,3 +23,10 @@ export.py は明示承認の有無を検証し、機密情報と少人数集計�
 この契約自体は送信処理や匿名化を実行しない。
 
 確認は python -m unittest discover -s tests -p test_export_authorization.py を使用する。
+
+## 結果保存と確認
+
+result_writer.py は承認と書込範囲を検証し、新規ファイルだけに UTF-8 で保存する。
+UI の save_confirmed_result は確認を表示し、拒否時は保存しない。
+パス検証には検証後のファイルシステム競合を防ぐ保証がない。
+関連テストは test_result_writer.py と test_export_confirmation.py を使用する。
