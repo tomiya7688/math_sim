@@ -15,3 +15,11 @@ python を PYTHONPATH に設定し、python -m unittest discover -s tests -p tes
 
 ## 入出力とエラー
 DatasetScope はルートと書込許可を受け取る。authorize は許可された絶対パスを返す。範囲外や書込禁止時は PermissionError を送出する。
+
+## 外部共有の承認
+
+export.py は明示承認の有無を検証し、機密情報と少人数集計の警告を返す。
+呼び出し側は実際のユーザー操作から承認を取得し、警告を表示する。
+この契約自体は送信処理や匿名化を実行しない。
+
+確認は python -m unittest discover -s tests -p test_export_authorization.py を使用する。
