@@ -56,3 +56,10 @@ Dataset ID、列名、分散の方式、有効件数、欠損件数を返す。
 Run python -m math_sim.describe_cli DATASET_ID COLUMN [COLUMN ...] with PYTHONPATH=python. Supply a JSON object of numeric arrays on stdin. Invalid input exits with code 1.
 
 present_summary returns chart points and variance method, valid and missing counts. GUI rendering remains to be connected.
+
+## 学校 PC 向け性能計測
+
+リポジトリ直下で `$env:PYTHONPATH="python"; python benchmarks/numeric_summary.py --count 10000`
+を実行する。合成数値列のバッチ集計時間と tracemalloc のピーク割当バイト数を JSON で出力する。
+計測はトレーサー有効時の値であり、プロセス全体の RAM 使用量は含まない。
+学校 PC での評価時は CPU・Python バージョン・件数を合わせて記録する。
