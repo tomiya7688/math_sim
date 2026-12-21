@@ -8,6 +8,7 @@ from .maze import (
     MazePlaySessionController,
     MazeRaceController,
 )
+from .data_describe import DataDescribeCommand
 from .services import (
     ApplicationServices,
     MazeSimulationService,
@@ -18,6 +19,7 @@ from .services import (
 )
 
 __all__ = [
+    "DataDescribeCommand",
     "MazeMoveResult",
     "MazePageState",
     "MazePlaybackController",
