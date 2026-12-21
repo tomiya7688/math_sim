@@ -1,10 +1,12 @@
 """Exercise the describe CLI as a separate process against reference statistics."""
 
 import json
+import os
 import statistics
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 
 
 class StatisticsCliE2eTests(unittest.TestCase):
@@ -18,6 +20,18 @@ class StatisticsCliE2eTests(unittest.TestCase):
                 "score",
                 *options,
             ],
+            env={
+                **os.environ,
+                "PYTHONPATH": os.pathsep.join(
+                    filter(
+                        None,
+                        [
+                            str(Path(__file__).resolve().parents[2] / "python"),
+                            os.environ.get("PYTHONPATH"),
+                        ],
+                    )
+                ),
+            },
             input=payload,
             text=True,
             capture_output=True,
@@ -38,7 +52,11 @@ class StatisticsCliE2eTests(unittest.TestCase):
         )
 
     def test_invalid_input_does_not_emit_data(self):
-        for payload in ("{", '{"score":[1],"class":[]}', '{"score":["invalid"]}'):
+        for payload in (
+            "{",
+            '{"score":[1],"class":[]}',
+            '{"score":["invalid"],"class":["A"]}',
+        ):
             with self.subTest(payload=payload):
                 result = self.run_cli(payload, "--groupby", "class")
                 self.assertNotEqual(result.returncode, 0)
