@@ -1,4 +1,4 @@
-"""Read-only dataset access through directory-relative file descriptors."""
+"""Read-only dataset access through a retained directory descriptor."""
 
 import os
 import stat
@@ -9,49 +9,80 @@ from .scope import DatasetScope
 
 
 # {
-#   責務: [open_dataset_read: 許可ルートから通常ファイルを読み取り専用で開く],
-#   処理: [1: ルート記述子を検証する, 2: リンクを拒否して相対取得する, 3: 通常ファイルを返す],
-#   引数: [scope: 許可範囲, path: 対象パス],
-#   戻り値: [ストリーム]
+#   責務: [DatasetReader: 許可ルートの記述子を保持する],
+#   フィールド: [scope: 許可範囲]
 # }
-def open_dataset_read(scope: DatasetScope, path: Path) -> BinaryIO:
-    """Open an existing regular file without following symbolic links."""
-    if (
-        os.open not in os.supports_dir_fd
-        or not hasattr(os, "O_NOFOLLOW")
-        or not hasattr(os, "O_DIRECTORY")
-    ):
-        raise PermissionError("Protected dataset access is unsupported")
-    if path.is_absolute():
-        try:
-            path = path.relative_to(scope.root)
-        except ValueError as exc:
-            raise PermissionError("Path is outside the dataset scope") from exc
-    if not path.parts or ".." in path.parts:
-        raise PermissionError("Invalid dataset path")
+class DatasetReader:
+    """Acquire a read grant on entry and release it on exit.
 
-    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-    directory = os.open(scope.root, directory_flags)
-    try:
-        identity = os.fstat(directory)
+    Use from one thread. The grant refers to the opened directory even if renamed.
+    """
+
+    def __init__(self, scope: DatasetScope) -> None:
+        self.scope = scope
+        self._directory: int | None = None
+
+    # {
+    #   責務: [__enter__: 許可ルートを開く],
+    #   引数: [なし],
+    #   戻り値: [読み取り許可]
+    # }
+    def __enter__(self) -> "DatasetReader":
+        if self._directory is not None:
+            raise RuntimeError("Reader already open")
         if (
-            not identity.st_ino
-            or (identity.st_dev, identity.st_ino) != scope.root_identity
+            os.open not in os.supports_dir_fd
+            or not hasattr(os, "O_NOFOLLOW")
+            or not hasattr(os, "O_DIRECTORY")
         ):
-            raise PermissionError("Dataset root identity changed")
-        for part in path.parts[:-1]:
-            child = os.open(part, directory_flags, dir_fd=directory)
-            os.close(directory)
-            directory = child
-        flags = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
-        fd = os.open(path.parts[-1], flags, dir_fd=directory)
+            raise PermissionError("Protected dataset access is unsupported")
+        self._directory = os.open(
+            self.scope.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        )
+        return self
+
+    # {
+    #   責務: [__exit__: 許可ルートを閉じる],
+    #   引数: [args: コンテキスト終了情報],
+    #   戻り値: [なし]
+    # }
+    def __exit__(self, *args: object) -> None:
+        if self._directory is not None:
+            os.close(self._directory)
+            self._directory = None
+
+    # {
+    #   責務: [open: 許可ルートから通常ファイルを開く],
+    #   引数: [path: 対象パス],
+    #   戻り値: [読み取りストリーム]
+    # }
+    def open(self, path: Path) -> BinaryIO:
+        """Open a regular file without following symbolic links."""
+        if self._directory is None:
+            raise RuntimeError("Reader is closed")
+        if path.is_absolute():
+            try:
+                path = path.relative_to(self.scope.root)
+            except ValueError as exc:
+                raise PermissionError("Path is outside the dataset scope") from exc
+        if not path.parts or ".." in path.parts:
+            raise PermissionError("Invalid dataset path")
+
+        directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        directory = os.dup(self._directory)
         try:
-            if not stat.S_ISREG(os.fstat(fd).st_mode):
-                raise PermissionError("Dataset access requires a regular file")
-            stream = os.fdopen(fd, "rb")
-        except BaseException:
-            os.close(fd)
-            raise
-        return stream
-    finally:
-        os.close(directory)
+            for part in path.parts[:-1]:
+                child = os.open(part, directory_flags, dir_fd=directory)
+                os.close(directory)
+                directory = child
+            flags = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
+            fd = os.open(path.parts[-1], flags, dir_fd=directory)
+            try:
+                if not stat.S_ISREG(os.fstat(fd).st_mode):
+                    raise PermissionError("Dataset access requires a regular file")
+                return os.fdopen(fd, "rb")
+            except BaseException:
+                os.close(fd)
+                raise
+        finally:
+            os.close(directory)

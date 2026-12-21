@@ -1,6 +1,6 @@
 """Local dataset path authorization."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 
@@ -14,7 +14,6 @@ class DatasetScope:
 
     root: Path
     writable: bool = False
-    root_identity: tuple[int, int] = field(init=False, repr=False)
 
     # {
     #   責務: [__post_init__: 許可ディレクトリを検証する],
@@ -26,8 +25,6 @@ class DatasetScope:
         root = self.root.resolve(strict=True)
         if not root.is_dir():
             raise ValueError("Dataset root must be a directory")
-        identity = root.stat()
-        object.__setattr__(self, "root_identity", (identity.st_dev, identity.st_ino))
         object.__setattr__(self, "root", root)
 
     # {

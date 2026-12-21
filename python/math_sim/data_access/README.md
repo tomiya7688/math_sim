@@ -26,8 +26,9 @@ export.py は明示承認の有無を検証し、機密情報と少人数集計�
 
 ## Read-only file handles
 
-Use `open_dataset_read(scope, path)` from `reader.py` as a context manager.
-Directory-relative no-follow access is required. Windows currently fails closed.
+Use `with DatasetReader(scope) as reader` to grant access to the directory
+opened at entry. Use `with reader.open(path) as stream` to read a regular
+file. Directory-relative no-follow access is required. Windows fails closed.
 See [design](../../../docs/dataset-path-scope.md). Run
 `python -m unittest discover -s tests -p test_dataset_reader.py` with
 `python` on PYTHONPATH.
