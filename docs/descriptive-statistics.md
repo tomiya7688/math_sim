@@ -1,7 +1,7 @@
 # 記述統計のバッチ計算
 
 `math_sim.statistics.descriptive` は数値列の要約を計算する純粋なバッチ処理を提供する。
-Dataset の読み込み、単位の変換、グループ化、Command/Response、GUI は今後の統合対象。
+Dataset の読み込み、単位の変換、Command/Response、GUI は統合対象。
 
 ## 入力と結果
 
@@ -49,7 +49,7 @@ Dataset ID、列名、分散の方式、有効件数、欠損件数を返す。
 `DataDescribeCommand(loader).execute(dataset_id, columns)` は、呼出側が渡す取得関数から
 指定列の数値要約を返す。取得関数はアクセス権を確認する責任を持つ。
 欠損処理は `omit` に対応し、群指定と他の方式は取得前に拒否する。
-群別集計と GUI 表示への接続は未実装。
+群指定の Command への接続は未実装。
 
 
 ## CLI and presentation
@@ -65,3 +65,11 @@ present_summary returns chart points and variance method, valid and missing coun
 学校 PC での評価時は CPU・Python バージョン・件数を合わせて記録する。
 
 入力列は計測開始前に生成する。報告するピークは集計中の追加割当で、入力列のメモリを含まない。
+
+## 群別数値集計
+
+math_sim.statistics.grouped.describe_grouped_numeric(values, groups, *, sample=False) は、
+群名の昇順で GroupedNumericSummary のタプルを返す。各要素の group は文字列、
+summary は NumericSummary。入力列の長さは一致が必要で、群名は文字列または None とする。
+None の群は除外する。除外される行の数値も検証する。数値の None と NaN は欠損として数え、
+無限大や非数値は数値要約と同じ規則で拒否する。sample=True は各群の標本分散を指定する。
