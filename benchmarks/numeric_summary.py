@@ -20,10 +20,11 @@ def main() -> None:
     args = parser.parse_args()
     if not 1 <= args.count <= 1000000:
         parser.error("--count must be between 1 and 1000000")
+    values = [float(i % 101) for i in range(args.count)]
     tracemalloc.start()
     start = time.perf_counter()
     try:
-        result = describe_numeric(float(i % 101) for i in range(args.count))
+        result = describe_numeric(values)
         elapsed = time.perf_counter() - start
         _, peak = tracemalloc.get_traced_memory()
     finally:

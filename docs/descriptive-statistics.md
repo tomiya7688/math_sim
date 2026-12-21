@@ -63,3 +63,5 @@ present_summary returns chart points and variance method, valid and missing coun
 を実行する。合成数値列のバッチ集計時間と tracemalloc のピーク割当バイト数を JSON で出力する。
 計測はトレーサー有効時の値であり、プロセス全体の RAM 使用量は含まない。
 学校 PC での評価時は CPU・Python バージョン・件数を合わせて記録する。
+
+入力列は計測開始前に生成する。報告するピークは集計中の追加割当で、入力列のメモリを含まない。
