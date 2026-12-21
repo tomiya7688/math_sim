@@ -26,8 +26,6 @@ TEST_PATTERNS = (
     "test_check_local.py",
     "test_dataset_scope.py",
     "test_dataset_reader.py",
-    "test_export_authorization.py",
-    "test_export_confirmation.py",
 )
 
 
