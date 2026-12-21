@@ -43,9 +43,18 @@ class DatasetReader:
             or not hasattr(os, "O_DIRECTORY")
         ):
             raise PermissionError("Protected dataset access is unsupported")
-        self._directory = os.open(
-            self.scope.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-        )
+        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        root = self.scope.root
+        directory = os.open(root.anchor, flags)
+        try:
+            for part in root.parts[1:]:
+                child = os.open(part, flags, dir_fd=directory)
+                os.close(directory)
+                directory = child
+        except BaseException:
+            os.close(directory)
+            raise
+        self._directory = directory
         return self
 
     # {

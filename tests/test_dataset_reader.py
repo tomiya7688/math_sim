@@ -15,7 +15,17 @@ SUPPORTED = (
 
 
 @unittest.skipUnless(SUPPORTED, "Directory-relative no-follow access unavailable")
+# {
+#   責務: [DatasetReaderTests: 対応環境の読み取り許可境界を検証する],
+#   フィールド: [なし]
+# }
 class DatasetReaderTests(unittest.TestCase):
+    # {
+    #   責務: [test_reads_regular_file_without_write_access: 通常ファイルを読み取り専用で開く],
+    #   処理: [1: 一時ディレクトリで条件を再現し結果を検証する],
+    #   引数: [なし],
+    #   戻り値: [なし]
+    # }
     def test_reads_regular_file_without_write_access(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -27,6 +37,12 @@ class DatasetReaderTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 reader.open(Path("sample.csv"))
 
+    # {
+    #   責務: [test_rejects_outside_file: 許可範囲外のパスを拒否する],
+    #   処理: [1: 一時ディレクトリで条件を再現し結果を検証する],
+    #   引数: [なし],
+    #   戻り値: [なし]
+    # }
     def test_rejects_outside_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             parent = Path(directory)
@@ -39,6 +55,12 @@ class DatasetReaderTests(unittest.TestCase):
                     with self.subTest(path=path), self.assertRaises(PermissionError):
                         reader.open(path)
 
+    # {
+    #   責務: [test_rejects_symlink_escape: リンクによる範囲外アクセスを拒否する],
+    #   処理: [1: 一時ディレクトリで条件を再現し結果を検証する],
+    #   引数: [なし],
+    #   戻り値: [なし]
+    # }
     def test_rejects_symlink_escape(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             parent = Path(directory)
@@ -53,6 +75,33 @@ class DatasetReaderTests(unittest.TestCase):
                     with self.subTest(path=path), self.assertRaises(OSError):
                         reader.open(path)
 
+    # {
+    #   責務: [test_rejects_replaced_ancestor: 祖先のリンク差し替えを拒否する],
+    #   処理: [1: 一時ディレクトリで条件を再現し結果を検証する],
+    #   引数: [なし],
+    #   戻り値: [なし]
+    # }
+    def test_rejects_replaced_ancestor(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory)
+            container = parent / "container"
+            root = container / "data"
+            root.mkdir(parents=True)
+            scope = DatasetScope(root)
+            container.rename(parent / "original")
+            outside = parent / "outside"
+            (outside / "data").mkdir(parents=True)
+            container.symlink_to(outside, target_is_directory=True)
+            with self.assertRaises(OSError):
+                with DatasetReader(scope):
+                    self.fail("Replaced ancestor was followed")
+
+    # {
+    #   責務: [test_grant_does_not_follow_replaced_root: 保持中の許可が置換先へ移らないことを確認する],
+    #   処理: [1: 一時ディレクトリで条件を再現し結果を検証する],
+    #   引数: [なし],
+    #   戻り値: [なし]
+    # }
     def test_grant_does_not_follow_replaced_root(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             parent = Path(directory)
@@ -67,8 +116,18 @@ class DatasetReaderTests(unittest.TestCase):
                     self.assertEqual(stream.read(), b"original")
 
 
+# {
+#   責務: [UnsupportedReaderTests: 非対応環境での拒否を検証する],
+#   フィールド: [なし]
+# }
 class UnsupportedReaderTests(unittest.TestCase):
     @unittest.skipIf(SUPPORTED, "Directory-relative access available")
+    # {
+    #   責務: [test_fails_closed: 非対応環境で読み取りを拒否する],
+    #   処理: [1: 一時ディレクトリで条件を再現し結果を検証する],
+    #   引数: [なし],
+    #   戻り値: [なし]
+    # }
     def test_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(PermissionError):

@@ -15,8 +15,9 @@ Run `python -m unittest discover -s tests -p test_dataset_scope.py` with `python
 
 Entering `DatasetReader(scope)` grants access to the directory opened at
 entry. The reader retains its descriptor until exit. Call `reader.open(path)`
-inside that context and close each returned stream. Components are opened
-relative to the retained descriptor with no-follow flags. Parent traversal
+inside that context and close each returned stream. The root is opened
+component by component without following links, including its ancestors. File
+components are opened relative to the retained descriptor with no-follow flags. Parent traversal
 and nonregular files are rejected. Windows and other unsupported platforms
 fail closed.
 
