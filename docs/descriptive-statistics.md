@@ -48,14 +48,17 @@ Dataset ID、列名、分散の方式、有効件数、欠損件数を返す。
 
 `DataDescribeCommand(loader).execute(dataset_id, columns)` は、呼出側が渡す取得関数から
 指定列の数値要約を返す。取得関数はアクセス権を確認する責任を持つ。
-欠損処理は `omit` に対応し、群指定と他の方式は取得前に拒否する。
-群指定の Command への接続は未実装。
+欠損処理は `omit` に対応する。群指定時は `groupby` に群列名を渡す。
+列ごとの GroupedDatasetSummary は dataset_id、column、groupby と groups を持つ。
+取得関数は指定数値列と群列を同じ行順で返す責任を持つ。未対応の欠損処理は取得前に拒否する。
 
 
 ## CLI and presentation
 Run python -m math_sim.describe_cli DATASET_ID COLUMN [COLUMN ...] with PYTHONPATH=python. Supply a JSON object of numeric arrays on stdin. Invalid input exits with code 1.
 
-present_summary returns chart points and variance method, valid and missing counts. GUI rendering remains to be connected.
+Use --groupby COLUMN to request grouped summaries. Input arrays must have matching lengths. Missing group values are excluded. Each result retains the dataset and group column identifiers.
+
+present_summary returns chart points and variance method, valid and missing counts.
 
 ## 学校 PC 向け性能計測
 

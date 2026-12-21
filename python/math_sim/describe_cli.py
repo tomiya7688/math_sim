@@ -18,6 +18,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset_id")
     parser.add_argument("columns", nargs="+")
+    parser.add_argument("--groupby", help="Name of the string grouping column")
     args = parser.parse_args(argv)
     try:
         data = json.load(sys.stdin)
@@ -26,7 +27,7 @@ def main(argv=None):
         ):
             raise ValueError("Expected an object of column arrays")
         command = DataDescribeCommand(lambda _: data)
-        result = command.execute(args.dataset_id, args.columns)
+        result = command.execute(args.dataset_id, args.columns, groupby=args.groupby)
         output = json.dumps({k: asdict(v) for k, v in result.items()}, allow_nan=False)
     except (ValueError, TypeError, KeyError, OverflowError) as exc:
         print(str(exc), file=sys.stderr)
