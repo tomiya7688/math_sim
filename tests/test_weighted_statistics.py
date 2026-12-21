@@ -15,6 +15,11 @@ class WeightedMeanTests(unittest.TestCase):
         self.assertIsNone(weighted_mean([(3, 0)]).mean)
         self.assertAlmostEqual(weighted_mean([(2, 1e308), (4, 1e308)]).mean, 3)
 
+    def test_large_integer_precision(self):
+        self.assertEqual(weighted_mean([(2, 10**309)]).mean, 2)
+        self.assertIsNone(weighted_mean([(10**309, 0)]).mean)
+        self.assertEqual(weighted_mean([(2**60 + 1, 1), (-(2**60), 1)]).mean, 0.5)
+
     def test_invalid(self):
         for pair, error in [
             ((1, -1), ValueError),

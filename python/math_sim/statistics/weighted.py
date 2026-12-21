@@ -34,14 +34,21 @@ def weighted_mean(pairs: Iterable[tuple[float | None, float | None]]) -> Weighte
                 isinstance(item, bool) or not isinstance(item, (int, float))
             ):
                 raise TypeError("Expected numeric values and weights")
-            if item is not None and math.isinf(item):
+            if isinstance(item, float) and math.isinf(item):
                 raise ValueError("Infinite values and weights are not supported")
         if weight is not None and weight < 0:
             raise ValueError("Weights must be nonnegative")
-        if value is None or weight is None or math.isnan(value) or math.isnan(weight):
+        if (
+            value is None
+            or weight is None
+            or isinstance(value, float)
+            and math.isnan(value)
+            or isinstance(weight, float)
+            and math.isnan(weight)
+        ):
             missing += 1
         else:
-            values.append((float(value), float(weight)))
+            values.append((value, weight))
     total = sum((Fraction(weight) for _, weight in values), Fraction())
     if not total:
         return WeightedMean(count, len(values), missing, None)
