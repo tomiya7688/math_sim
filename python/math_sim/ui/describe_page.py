@@ -82,5 +82,5 @@ class DescribePage(tk.Frame):
                 self.graph.create_text(
                     4, y + 10, text=name, anchor="w", fill=theme.TEXT
                 )
-        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+        except (ValueError, TypeError, KeyError, OverflowError, RecursionError) as exc:
             self.output.configure(text=str(exc))

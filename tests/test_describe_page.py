@@ -35,3 +35,10 @@ class DescribePageTests(unittest.TestCase):
         page.graph.delete.assert_called_once_with("all")
         page.output.configure.assert_called_once()
         page.graph.create_rectangle.assert_not_called()
+
+    def test_deep_json_reports_error(self):
+        page = SimpleNamespace(data=Mock(), graph=Mock(), output=Mock())
+        page.data.get.return_value = "[" * 2000 + "]" * 2000
+        DescribePage.run(page)
+        page.output.configure.assert_called_once()
+        page.graph.create_rectangle.assert_not_called()
