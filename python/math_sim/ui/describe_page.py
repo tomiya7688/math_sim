@@ -46,6 +46,7 @@ class DescribePage(tk.Frame):
         self.output.pack(anchor="w")
         self.graph = tk.Canvas(self, height=120, bg=theme.PANEL)
         self.graph.pack(fill="x")
+        self.graph.bind("<Configure>", lambda _: self.run())
 
     # {
     #   責務: [run: 入力を集計して表示を更新する],
@@ -72,10 +73,14 @@ class DescribePage(tk.Frame):
             scale = max((abs(value) for _, value in view.points), default=0) or 1
             for index, (name, value) in enumerate(view.points):
                 y = 15 + index * 45
-                end = 300 + 200 * (value / scale)
-                self.graph.create_rectangle(300, y, end, y + 20, fill=theme.ACCENT)
+                width = max(1, self.graph.winfo_width())
+                zero = width * 0.55
+                end = zero + (width * 0.4) * (value / scale)
+                self.graph.create_rectangle(
+                    min(zero, end), y, max(zero, end), y + 20, fill=theme.ACCENT
+                )
                 self.graph.create_text(
-                    10, y + 10, text=name, anchor="w", fill=theme.TEXT
+                    4, y + 10, text=name, anchor="w", fill=theme.TEXT
                 )
         except (ValueError, TypeError, KeyError, OverflowError) as exc:
             self.output.configure(text=str(exc))

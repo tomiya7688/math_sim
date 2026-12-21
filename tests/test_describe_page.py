@@ -21,6 +21,7 @@ class DescribePageTests(unittest.TestCase):
         page.dataset_id.get.return_value = "lesson"
         page.column.get.return_value = "score"
         page.research.get.return_value = True
+        page.graph.winfo_width.return_value = 500
         DescribePage.run(page)
         text = page.output.configure.call_args.kwargs["text"]
         self.assertIn("mean: 20", text)
