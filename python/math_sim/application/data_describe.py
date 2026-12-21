@@ -10,6 +10,12 @@ from math_sim.statistics.metadata import DatasetSummary, describe_dataset_column
 #   フィールド: [loader: 呼出側が許可したデータ取得関数]
 # }
 class DataDescribeCommand:
+    # {
+    #   責務: [__init__: データ取得関数を保持する],
+    #   処理: [1: 取得関数を保存する],
+    #   引数: [dataset_loader: 呼出側のデータ取得関数],
+    #   戻り値: []
+    # }
     def __init__(
         self, dataset_loader: Callable[[str], dict[str, Iterable[float | None]]]
     ):
