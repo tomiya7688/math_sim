@@ -7,7 +7,7 @@ from math_sim.statistics.metadata import DatasetSummary, describe_dataset_column
 
 # {
 #   責務: [DataDescribeCommand: 許可されたローカルデータの要約を実行する],
-#   フィールド: [loader: 呼出側が許可したデータ取得関数]
+#   フィールド: [_loader: 呼出側が許可したデータ取得関数]
 # }
 class DataDescribeCommand:
     # {
@@ -19,7 +19,7 @@ class DataDescribeCommand:
     def __init__(
         self, dataset_loader: Callable[[str], dict[str, Iterable[float | None]]]
     ):
-        self.loader = dataset_loader
+        self._loader = dataset_loader
 
     # {
     #   責務: [execute: 指定列の数値要約を返す],
@@ -49,7 +49,7 @@ class DataDescribeCommand:
             raise ValueError("Columns must be a nonempty sequence of names")
         if len(set(columns)) != len(columns):
             raise ValueError("Duplicate columns")
-        dataset = self.loader(dataset_id)
+        dataset = self._loader(dataset_id)
         return {
             column: describe_dataset_column(dataset_id, column, dataset[column])
             for column in columns
