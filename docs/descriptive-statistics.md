@@ -29,3 +29,11 @@ bool と非数値は TypeError、無限大は ValueError とする。
 `describe_categories(values)` は文字列と None を受け取り、カテゴリごとの件数と割合を
 文字列の昇順で返す。割合の分母は None を除いた有効件数とする。
 有効値がない場合はカテゴリを空とし、文字列と None 以外は TypeError とする。
+
+## 重み付き平均
+
+`weighted_mean(pairs)` は値と非負の分析重みの組を受け取る。
+None または NaN を含む組は欠損として除外する。bool・非数値は TypeError、
+無限大・負の重みは ValueError とする。ゼロ重みは有効件数に含め、
+全重みがゼロまたは有効組がない場合の平均は None とする。
+積和と重み合計を有理数で計算し、最後に浮動小数点へ変換する。
