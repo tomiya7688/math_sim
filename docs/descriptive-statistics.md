@@ -37,3 +37,9 @@ None または NaN を含む組は欠損として除外する。bool・非数値
 無限大・負の重みは ValueError とする。ゼロ重みは有効件数に含め、
 全重みがゼロまたは有効組がない場合の平均は None とする。
 積和と重み合計を有理数で計算し、最後に浮動小数点へ変換する。
+
+## 結果の出所
+
+`describe_dataset_column(dataset_id, column, values, sample=...)` は数値要約とともに
+Dataset ID、列名、分散の方式、有効件数、欠損件数を返す。
+呼出側は ID と列の対応を保証する。データの読み込みと Command 統合は別途行う。
