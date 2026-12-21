@@ -23,3 +23,9 @@ bool と非数値は TypeError、無限大は ValueError とする。
 
 `python` を PYTHONPATH に設定して
 `python -m unittest discover -s tests -p test_descriptive_statistics.py` を実行する。
+
+## カテゴリ集計
+
+`describe_categories(values)` は文字列と None を受け取り、カテゴリごとの件数と割合を
+文字列の昇順で返す。割合の分母は None を除いた有効件数とする。
+有効値がない場合はカテゴリを空とし、文字列と None 以外は TypeError とする。
