@@ -42,4 +42,11 @@ None または NaN を含む組は欠損として除外する。bool・非数値
 
 `describe_dataset_column(dataset_id, column, values, sample=...)` は数値要約とともに
 Dataset ID、列名、分散の方式、有効件数、欠損件数を返す。
-呼出側は ID と列の対応を保証する。データの読み込みと Command 統合は別途行う。
+呼出側は ID と列の対応を保証する。
+
+## アプリケーションコマンド
+
+`DataDescribeCommand(loader).execute(dataset_id, columns)` は、呼出側が渡す取得関数から
+指定列の数値要約を返す。取得関数はアクセス権を確認する責任を持つ。
+欠損処理は `omit` に対応し、群指定と他の方式は取得前に拒否する。
+群別集計と GUI 表示への接続は未実装。
