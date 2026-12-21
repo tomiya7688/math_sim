@@ -31,6 +31,7 @@ class DatasetSummary:
 
 # {
 #   責務: [describe_dataset_column: 列の要約と出所を返す],
+#   処理: [1: 識別子と方式を検証する, 2: 数値列を集計する, 3: 出所を付与する],
 #   引数: [dataset_id: データ識別子, column: 列名, values: 数値列, sample: 標本分散を使うか],
 #   戻り値: [数値要約と出所]
 # }
