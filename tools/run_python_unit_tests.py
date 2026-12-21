@@ -24,6 +24,8 @@ TEST_PATTERNS = (
     "test_maze_state.py",
     "test_maze_controllers.py",
     "test_check_local.py",
+    "test_dataset_scope.py",
+    "test_dataset_reader.py",
 )
 
 

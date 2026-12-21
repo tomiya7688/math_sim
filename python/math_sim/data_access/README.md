@@ -23,3 +23,12 @@ export.py は明示承認の有無を検証し、機密情報と少人数集計�
 この契約自体は送信処理や匿名化を実行しない。
 
 確認は python -m unittest discover -s tests -p test_export_authorization.py を使用する。
+
+## Read-only file handles
+
+Use `with DatasetReader(scope) as reader` to grant access to the directory
+opened at entry. Use `with reader.open(path) as stream` to read a regular
+file. Directory-relative no-follow access is required. Windows fails closed.
+See [design](../../../docs/dataset-path-scope.md). Run
+`python -m unittest discover -s tests -p test_dataset_reader.py` with
+`python` on PYTHONPATH.
