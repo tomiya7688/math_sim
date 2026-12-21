@@ -11,6 +11,7 @@
 - 実装・レビュー・委譲の進め方: [math-sim-development skill](.agents/skills/math-sim-development/SKILL.md)
 - GUIとシミュレーションの境界: [GUIアーキテクチャ](docs/gui_architecture.md)
 - 宣言コメント規約: [commenting.md](docs/commenting.md)
+- 記述統計の契約: [記述統計の設計](docs/descriptive-statistics.md)
 - Go / Rustの品質ゲート: [language-quality-gates.md](docs/language-quality-gates.md)
 
 ## 共通ルール
