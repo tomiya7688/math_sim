@@ -26,6 +26,7 @@ TEST_PATTERNS = (
     "test_check_local.py",
     "test_dataset_scope.py",
     "test_dataset_reader.py",
+    "test_descriptive_statistics.py",
 )
 
 

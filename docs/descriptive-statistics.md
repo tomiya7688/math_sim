@@ -1,0 +1,25 @@
+# 記述統計のバッチ計算
+
+`math_sim.statistics.descriptive` は数値列の要約を計算する純粋なバッチ処理を提供する。
+Dataset の読み込み、単位の変換、グループ化、Command/Response、GUI は今後の統合対象。
+
+## 入力と結果
+
+`describe_numeric(values, *, sample=False)` は整数・実数・None の反復可能オブジェクトを受け取り、
+`NumericSummary` を返す。None と NaN は欠損として数え、計算から除外する。
+bool と非数値は TypeError、無限大は ValueError とする。
+
+- count は全件数、valid_count は有効件数、missing_count は欠損件数、unique_count は有効値の種類数。
+- mean、median、minimum、maximum、total は平均、中央値、最小、最大、合計。
+- modes は最多頻度の値すべてを昇順で返す。
+- variance と stddev は既定で母分散と母標準偏差。sample=True では標本分散と標本標準偏差を使う。
+- q1、q3 は 25、75 パーセンタイル、iqr は q3 − q1、mad は中央値からの絶対偏差の中央値。
+- 有効値がない場合、数値要約は None、total は 0、modes は空タプル。標本分散と標本標準偏差は有効値が 2 件未満なら None。
+
+`quantile(values, p)` は 0 ≤ p ≤ 1 の分位点を線形補間する。位置は昇順の値の
+`(n - 1) * p` とする（type 7）。欠損の扱いは要約と同じ。
+
+## 検証
+
+`python` を PYTHONPATH に設定して
+`python -m unittest discover -s tests -p test_descriptive_statistics.py` を実行する。
