@@ -24,3 +24,7 @@ fail closed.
 The grant follows the opened directory if it is renamed. Hard links,
 directory moves and arbitrary worker code require separate OS isolation.
 Windows native handle-relative access and writes remain future work.
+
+On platforms with `O_PATH`, directory traversal uses search handles without
+requiring directory listing permission. Other supported platforms require
+read permission on each directory.

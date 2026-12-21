@@ -22,7 +22,7 @@ class DatasetReader:
     #   責務: [__init__: 許可範囲を保持する],
     #   処理: [1: 許可範囲を保持する, 2: 未取得状態にする],
     #   引数: [scope: 許可範囲],
-    #   戻り値: [なし]
+    #   戻り値: []
     # }
     def __init__(self, scope: DatasetScope) -> None:
         self.scope = scope
@@ -31,7 +31,7 @@ class DatasetReader:
     # {
     #   責務: [__enter__: 許可ルートを開く],
     #   処理: [1: 対応機能を確認する, 2: ルートを開く],
-    #   引数: [なし],
+    #   引数: [],
     #   戻り値: [読み取り許可]
     # }
     def __enter__(self) -> "DatasetReader":
@@ -43,7 +43,7 @@ class DatasetReader:
             or not hasattr(os, "O_DIRECTORY")
         ):
             raise PermissionError("Protected dataset access is unsupported")
-        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        flags = getattr(os, "O_PATH", os.O_RDONLY) | os.O_DIRECTORY | os.O_NOFOLLOW
         root = self.scope.root
         directory = os.open(root.anchor, flags)
         try:
@@ -61,7 +61,7 @@ class DatasetReader:
     #   責務: [__exit__: 許可ルートを閉じる],
     #   処理: [1: 記述子を閉じる, 2: 未取得状態にする],
     #   引数: [args: コンテキスト終了情報],
-    #   戻り値: [なし]
+    #   戻り値: []
     # }
     def __exit__(self, *args: object) -> None:
         if self._directory is not None:
@@ -86,7 +86,9 @@ class DatasetReader:
         if not path.parts or ".." in path.parts:
             raise PermissionError("Invalid dataset path")
 
-        directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        directory_flags = (
+            getattr(os, "O_PATH", os.O_RDONLY) | os.O_DIRECTORY | os.O_NOFOLLOW
+        )
         directory = os.dup(self._directory)
         try:
             for part in path.parts[:-1]:
