@@ -112,3 +112,7 @@ The repository continuously verifies:
 
 PyInstaller and Ruff versions used by CI are pinned after verified successful
 runs.
+
+## Data Summary view
+
+The Data Summary sidebar page accepts explicitly entered JSON column arrays. It calls the application command and presents mean and median as signed bars. Research details show the variance method and counts. The page does not access files. Grouped summaries and external datasets remain outside this view.
