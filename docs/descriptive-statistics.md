@@ -50,3 +50,9 @@ Dataset ID、列名、分散の方式、有効件数、欠損件数を返す。
 指定列の数値要約を返す。取得関数はアクセス権を確認する責任を持つ。
 欠損処理は `omit` に対応し、群指定と他の方式は取得前に拒否する。
 群別集計と GUI 表示への接続は未実装。
+
+
+## CLI and presentation
+Run python -m math_sim.describe_cli DATASET_ID COLUMN [COLUMN ...] with PYTHONPATH=python. Supply a JSON object of numeric arrays on stdin. Invalid input exits with code 1.
+
+present_summary returns chart points and variance method, valid and missing counts. GUI rendering remains to be connected.
