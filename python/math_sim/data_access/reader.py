@@ -18,12 +18,19 @@ class DatasetReader:
     Use from one thread. The grant refers to the opened directory even if renamed.
     """
 
+    # {
+    #   責務: [__init__: 許可範囲を保持する],
+    #   処理: [1: 許可範囲を保持する, 2: 未取得状態にする],
+    #   引数: [scope: 許可範囲],
+    #   戻り値: [なし]
+    # }
     def __init__(self, scope: DatasetScope) -> None:
         self.scope = scope
         self._directory: int | None = None
 
     # {
     #   責務: [__enter__: 許可ルートを開く],
+    #   処理: [1: 対応機能を確認する, 2: ルートを開く],
     #   引数: [なし],
     #   戻り値: [読み取り許可]
     # }
@@ -43,6 +50,7 @@ class DatasetReader:
 
     # {
     #   責務: [__exit__: 許可ルートを閉じる],
+    #   処理: [1: 記述子を閉じる, 2: 未取得状態にする],
     #   引数: [args: コンテキスト終了情報],
     #   戻り値: [なし]
     # }
@@ -53,6 +61,7 @@ class DatasetReader:
 
     # {
     #   責務: [open: 許可ルートから通常ファイルを開く],
+    #   処理: [1: パスを検証する, 2: 相対取得する, 3: 通常ファイルを返す],
     #   引数: [path: 対象パス],
     #   戻り値: [読み取りストリーム]
     # }
