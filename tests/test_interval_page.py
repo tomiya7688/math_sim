@@ -3,7 +3,12 @@
 import unittest
 from unittest.mock import Mock
 
-from math_sim.ui.interval_page import IntervalPage
+try:
+    from math_sim.ui.interval_page import IntervalPage
+except ModuleNotFoundError as exc:
+    if exc.name not in ("tkinter", "_tkinter"):
+        raise
+    raise unittest.SkipTest("tkinter is unavailable") from exc
 
 
 class IntervalPageTests(unittest.TestCase):
