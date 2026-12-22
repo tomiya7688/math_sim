@@ -47,9 +47,9 @@ one_sample_t は標本平均、帰無平均、t統計量、自由度、Cohenのd
 
 ## 対応あり t 統計量
 
-paired_t は同じ対象の第2系列から第1系列を引き、完全なペアで計算する。欠損ペアを除外し、長さ不一致・ゼロ分散を拒否する。差の独立性と正規性を仮定する。p値と信頼区間は未実装。
+paired_t は同じ対象の第2系列から第1系列を引き、完全なペアで計算する。欠損ペアを除外し、長さ不一致・ゼロ分散を拒否する。差の独立性と正規性を仮定する。
 
-independent_t は独立2標本の Welch t 統計量と Satterthwaite 自由度を返す。符号は第1標本から第2標本を引いた方向で、効果量はプールした標本標準偏差による Cohen の d とする。各標本に2件以上必要で、両標本の分散がゼロの場合は拒否する。欠損は標本ごとに除外する。p値と信頼区間は未実装。
+independent_t は独立2標本の Welch t 統計量と Satterthwaite 自由度を返す。符号は第1標本から第2標本を引いた方向で、効果量はプールした標本標準偏差による Cohen の d とする。各標本に2件以上必要で、両標本の分散がゼロの場合は拒否する。欠損は標本ごとに除外する。
 
 ## Student t 分布の p 値
 
@@ -66,3 +66,11 @@ independent_t は独立2標本の Welch t 統計量と Satterthwaite 自由度�
 `python -m unittest discover -s tests -p test_mean_interval.py` で固定参照値と入力境界を確認する。
 
 数値精度を保つため、信頼係数 1e-8 未満は拒否する。
+
+## 平均差の信頼区間
+
+`paired_interval.paired_confidence_interval` は完全なペアの第2系列から第1系列を引き、差の平均に Student t 区間を適用する。差の独立性と正規性を仮定する。長さ不一致、2ペア未満、ゼロ分散を拒否する。
+
+`independent_interval.independent_confidence_interval` は第1標本から第2標本を引いた平均差の Welch 区間を返す。標本間の独立性と各母集団の正規性を仮定し、等分散を仮定しない。各標本に2件以上が必要で、両方の分散がゼロなら拒否する。両関数の信頼係数は 1e-8 以上 1 未満とする。
+
+`PYTHONPATH=python python tools/run_python_unit_tests.py` で両区間の参照値と境界を検証する。
