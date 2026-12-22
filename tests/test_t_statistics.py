@@ -25,3 +25,9 @@ class OneSampleTests(unittest.TestCase):
     def test_large_null_mean(self):
         with self.assertRaises(ValueError):
             one_sample_t([1, 2], null_mean=10**1000)
+
+    def test_large_common_offset(self):
+        shifted = one_sample_t([float(2**53), float(2**53 + 2)], null_mean=2**53)
+        baseline = one_sample_t([0.0, 2.0], null_mean=0)
+        self.assertEqual(shifted.statistic, baseline.statistic)
+        self.assertEqual(shifted.effect_size, baseline.effect_size)

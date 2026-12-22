@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import math
+from fractions import Fraction
 import statistics
 
 from .descriptive import _collect
@@ -48,7 +49,10 @@ def one_sample_t(values, *, null_mean: float) -> OneSampleT:
     if sd == 0:
         raise ValueError("Sample variance must be positive")
     mean = statistics.mean(data)
-    effect = (mean - null_mean) / sd
+    difference = (
+        sum((Fraction(value) - Fraction(null_mean) for value in data), Fraction()) / n
+    )
+    effect = float(difference / Fraction(sd))
     statistic = effect * math.sqrt(n)
     if not math.isfinite(statistic):
         raise OverflowError("Test statistic is not finite")
