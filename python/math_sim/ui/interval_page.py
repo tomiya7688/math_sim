@@ -17,7 +17,8 @@ class IntervalPage(tk.Frame):
     # {
     #   責務: [__init__: 入力と結果表示を構築する],
     #   処理: [1: 入力欄と操作を配置する],
-    #   引数: [parent: 親ウィジェット], 戻り値: []
+    #   引数: [parent: 親ウィジェット],
+    #   戻り値: []
     # }
     def __init__(self, parent):
         super().__init__(parent, bg=theme.BG)
@@ -52,7 +53,8 @@ class IntervalPage(tk.Frame):
     # {
     #   責務: [run: 入力を検証し区間を表示する],
     #   処理: [1: JSONを読む, 2: コマンドを実行して結果を表示する],
-    #   引数: [], 戻り値: []
+    #   引数: [],
+    #   戻り値: []
     # }
     def run(self):
         """Calculate only when requested and display validation errors."""
