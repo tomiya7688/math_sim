@@ -1,5 +1,6 @@
 """Exercise the real Tk summary widgets when a display is available."""
 
+import os
 import tkinter as tk
 import unittest
 
@@ -11,6 +12,8 @@ class DescribeWidgetTests(unittest.TestCase):
         try:
             self.root = tk.Tk()
         except tk.TclError as exc:
+            if os.environ.get("CI", "").lower() == "true":
+                raise
             self.skipTest(f"Tk display unavailable: {exc}")
         self.addCleanup(self.root.destroy)
         self.page = DescribePage(self.root)
