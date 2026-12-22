@@ -1,0 +1,66 @@
+"""Confidence intervals for a population mean using Student t inversion."""
+
+from dataclasses import dataclass
+import math
+import statistics
+
+from .descriptive import _collect
+from .student_t_probability import student_t_p_value
+
+
+# {
+#   責務: [MeanInterval: 母平均の信頼区間と条件を保持する],
+#   フィールド: [mean: 標本平均, lower: 下限, upper: 上限, confidence: 信頼係数, degrees_of_freedom: 自由度, valid_count: 有効件数, missing_count: 欠損件数]
+# }
+@dataclass(frozen=True)
+class MeanInterval:
+    """Two-sided interval for a mean under the Student t assumptions."""
+
+    mean: float
+    lower: float
+    upper: float
+    confidence: float
+    degrees_of_freedom: int
+    valid_count: int
+    missing_count: int
+
+
+# {
+#   責務: [mean_confidence_interval: Student t 分布で母平均の両側区間を求める],
+#   処理: [1: 入力を検証する, 2: 裾確率を二分探索する, 3: 区間を返す],
+#   引数: [values: 数値列, confidence: 0と1の間の信頼係数],
+#   戻り値: [区間と標本条件]
+# }
+def mean_confidence_interval(values, *, confidence: float = 0.95) -> MeanInterval:
+    """Compute a two-sided interval for independent observations."""
+    if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+        raise TypeError("Confidence must be numeric")
+    if not 0 < confidence < 1:
+        raise ValueError("Confidence must be between zero and one")
+    if confidence < 1e-8:
+        raise ValueError("Confidence is below the supported numerical range")
+    data, missing = _collect(values)
+    n = len(data)
+    if n < 2:
+        raise ValueError("At least two observations are required")
+    sd = statistics.stdev(data)
+    if sd == 0:
+        raise ValueError("Sample variance must be positive")
+    target = 1 - confidence
+    low, high = 0.0, 1.0
+    while student_t_p_value(high, n - 1) > target:
+        high *= 2
+        if not math.isfinite(high):
+            raise OverflowError("Critical value is outside the supported range")
+    for _ in range(100):
+        middle = (low + high) / 2
+        if student_t_p_value(middle, n - 1) > target:
+            low = middle
+        else:
+            high = middle
+    mean = statistics.mean(data)
+    margin = high * (sd / math.sqrt(n))
+    lower, upper = mean - margin, mean + margin
+    if not all(math.isfinite(x) for x in (lower, upper)):
+        raise OverflowError("Interval is outside the supported range")
+    return MeanInterval(mean, lower, upper, confidence, n - 1, n, missing)
