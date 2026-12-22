@@ -40,3 +40,7 @@ median = quantile([1, 2, 3], 0.5)
 `bootstrap.bootstrap_mean` は明示した整数 seed で復元抽出し、標本平均と percentile 区間を返す。分位点は線形補間を使う。None と NaN は欠損として除外し、無限大は拒否する。有効値がない場合は区間を None とする。独立同分布を仮定するため、時系列の依存構造には適用しない。
 
 `PYTHONPATH=python python -m unittest discover -s tests -p test_bootstrap_statistics.py` で再現性と境界を確認する。計算量は入力件数と再抽出回数の積に比例する。
+
+## 1標本 t 統計量
+
+one_sample_t は標本平均、帰無平均、t統計量、自由度、Cohenのd、欠損件数を返す。標本分散がゼロの場合はエラーとする。独立した観測と正規母集団を仮定する。p値と信頼区間の計算は未実装。
