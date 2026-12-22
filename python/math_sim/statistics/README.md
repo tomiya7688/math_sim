@@ -64,3 +64,5 @@ independent_t は独立2標本の Welch t 統計量と Satterthwaite 自由度�
 `mean_interval.mean_confidence_interval` は独立な正規標本を仮定し、Student t の両側確率を二分探索して区間を返す。欠損を除外し、2件未満とゼロ分散を拒否する。信頼係数は 0 と 1 の間で指定する。区間は観測の独立性を仮定する。
 
 `python -m unittest discover -s tests -p test_mean_interval.py` で固定参照値と入力境界を確認する。
+
+数値精度を保つため、信頼係数 1e-8 未満は拒否する。

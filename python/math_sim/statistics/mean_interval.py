@@ -37,6 +37,8 @@ def mean_confidence_interval(values, *, confidence: float = 0.95) -> MeanInterva
         raise TypeError("Confidence must be numeric")
     if not 0 < confidence < 1:
         raise ValueError("Confidence must be between zero and one")
+    if confidence < 1e-8:
+        raise ValueError("Confidence is below the supported numerical range")
     data, missing = _collect(values)
     n = len(data)
     if n < 2:

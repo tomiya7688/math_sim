@@ -21,3 +21,7 @@ class MeanIntervalTests(unittest.TestCase):
         for confidence in (0, 1, float("nan")):
             with self.assertRaises(ValueError):
                 mean_confidence_interval([1, 2], confidence=confidence)
+
+    def test_tiny_confidence(self):
+        with self.assertRaises(ValueError):
+            mean_confidence_interval([1, 2], confidence=1e-30)
