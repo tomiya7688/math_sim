@@ -32,6 +32,7 @@ TEST_PATTERNS = (
     "test_linear_regression.py",
     "test_t_statistics.py",
     "test_paired_t.py",
+    "test_independent_t.py",
 )
 
 
