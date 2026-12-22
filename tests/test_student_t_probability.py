@@ -71,3 +71,9 @@ class StudentTProbabilityTests(unittest.TestCase):
                     )
                 )
         self.assertEqual(student_t_p_value(40, 100000000), 0.0)
+
+    def test_smallest_positive_degrees_of_freedom(self):
+        df = math.ulp(0.0)
+        for statistic in [1.0, -1.0, float.fromhex("0x1.fffffffffffffp+1023")]:
+            self.assertEqual(student_t_p_value(statistic, df), 1.0)
+            self.assertEqual(student_t_p_value(statistic, df, alternative="less"), 0.5)

@@ -99,6 +99,9 @@ def student_t_p_value(
         raise ValueError("Unknown alternative")
     if statistic == 0:
         two_sided = 1.0
+    elif df / 2 == 0:
+        # For the smallest subnormal df, every finite t has two-sided p rounding to 1.
+        two_sided = 1.0
     elif df >= 100000000:
         two_sided = _large_df_tail(abs(statistic), df)
     else:
@@ -106,8 +109,6 @@ def student_t_p_value(
         log_x = -_log_one_plus_exp(log_ratio)
         log_y = -_log_one_plus_exp(-log_ratio)
         a = df / 2
-        if a == 0:
-            raise ArithmeticError("Degrees of freedom too small for computation")
         factor = a * log_x + 0.5 * log_y - _log_beta_half(a)
         x, y = math.exp(log_x), math.exp(log_y)
         if x < (a + 1) / (a + 2.5):
