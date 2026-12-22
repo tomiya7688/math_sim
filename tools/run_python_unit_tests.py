@@ -29,6 +29,7 @@ TEST_PATTERNS = (
     "test_descriptive_statistics.py",
     "test_descriptive_golden.py",
     "test_grouped_numeric.py",
+    "test_linear_regression.py",
 )
 
 
