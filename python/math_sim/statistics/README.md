@@ -34,3 +34,9 @@ from math_sim.statistics.descriptive import describe_numeric, quantile
 summary = describe_numeric([1, 2, None, 3], sample=True)
 median = quantile([1, 2, 3], 0.5)
 ```
+
+## Seed 付き平均 bootstrap
+
+`bootstrap.bootstrap_mean` は明示した整数 seed で復元抽出し、標本平均と percentile 区間を返す。分位点は線形補間を使う。None と NaN は欠損として除外し、無限大は拒否する。有効値がない場合は区間を None とする。独立同分布を仮定するため、時系列の依存構造には適用しない。
+
+`PYTHONPATH=python python -m unittest discover -s tests -p test_bootstrap_statistics.py` で再現性と境界を確認する。計算量は入力件数と再抽出回数の積に比例する。
