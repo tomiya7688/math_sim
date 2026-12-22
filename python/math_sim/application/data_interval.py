@@ -1,6 +1,7 @@
 """Application command for two-column confidence intervals."""
 
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 
 from math_sim.statistics.independent_interval import (
     IndependentInterval,
@@ -8,6 +9,20 @@ from math_sim.statistics.independent_interval import (
 )
 from math_sim.statistics.mean_interval import MeanInterval
 from math_sim.statistics.paired_interval import paired_confidence_interval
+
+
+# {
+#   責務: [DatasetInterval: 区間と計算条件を保持する],
+#   フィールド: [dataset_id: データ識別子, first: 第1列, second: 第2列, mode: 標本方式, version: 計算契約版, interval: 計算結果]
+# }
+@dataclass(frozen=True)
+class DatasetInterval:
+    dataset_id: str
+    first: str
+    second: str
+    mode: str
+    version: str
+    interval: MeanInterval | IndependentInterval
 
 
 # {
@@ -40,7 +55,7 @@ class DataIntervalCommand:
         *,
         mode: str,
         confidence: float = 0.95,
-    ) -> MeanInterval | IndependentInterval:
+    ) -> DatasetInterval:
         if any(
             not isinstance(s, str) or not s.strip() for s in (dataset_id, first, second)
         ):
@@ -51,9 +66,11 @@ class DataIntervalCommand:
             raise ValueError("Mode must be paired or independent")
         data = self._loader(dataset_id)
         if mode == "paired":
-            return paired_confidence_interval(
+            interval = paired_confidence_interval(
                 data[first], data[second], confidence=confidence
             )
-        return independent_confidence_interval(
-            data[first], data[second], confidence=confidence
-        )
+        else:
+            interval = independent_confidence_interval(
+                data[first], data[second], confidence=confidence
+            )
+        return DatasetInterval(dataset_id, first, second, mode, "1", interval)

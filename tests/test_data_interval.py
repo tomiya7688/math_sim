@@ -17,8 +17,8 @@ class DataIntervalTests(unittest.TestCase):
             lambda _: {"a": [1, None, 3, 4], "b": [2, 8, 5, 7]}
         )
         result = command.execute("data", "a", "b", mode="paired")
-        self.assertEqual(result.mean, 2)
-        self.assertEqual(result.missing_count, 1)
+        self.assertEqual(result.interval.mean, 2)
+        self.assertEqual(result.interval.missing_count, 1)
 
     # {
     #   責務: [test_independent: 独立標本の平均差を確認する],
@@ -28,7 +28,7 @@ class DataIntervalTests(unittest.TestCase):
     def test_independent(self):
         command = DataIntervalCommand(lambda _: {"a": [1, 3], "b": [4, 6, 8]})
         result = command.execute("data", "a", "b", mode="independent")
-        self.assertEqual(result.difference, -4)
+        self.assertEqual(result.interval.difference, -4)
 
     # {
     #   責務: [test_invalid: 無効な条件では取得を行わない],
@@ -72,7 +72,7 @@ class DataIntervalTests(unittest.TestCase):
             capture_output=True,
             check=True,
         )
-        self.assertEqual(json.loads(valid.stdout)["mean"], 2)
+        self.assertEqual(json.loads(valid.stdout)["interval"]["mean"], 2)
         invalid = subprocess.run(
             args, input='{"a":[1],"b":[]}', text=True, capture_output=True
         )
