@@ -34,6 +34,8 @@ TEST_PATTERNS = (
     "test_paired_t.py",
     "test_independent_t.py",
     "test_student_t_probability.py",
+    "test_mean_interval.py",
+    "test_mean_interval_coverage.py",
 )
 
 
