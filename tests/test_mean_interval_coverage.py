@@ -16,5 +16,5 @@ class MeanIntervalCoverageTests(unittest.TestCase):
             interval = mean_confidence_interval(sample)
             covered += interval.lower <= 2.0 <= interval.upper
         # A broad tolerance accounts for Monte Carlo sampling variation.
-        self.assertGreaterEqual(covered / trials, 0.91)
+        self.assertGreaterEqual(covered / trials, 0.94)
         self.assertLessEqual(covered / trials, 0.99)
