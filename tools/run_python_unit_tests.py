@@ -38,6 +38,8 @@ TEST_PATTERNS = (
     "test_paired_interval.py",
     "test_independent_interval.py",
     "test_data_interval.py",
+    "test_interval_history.py",
+    "test_interval_page.py",
     "test_mean_interval_coverage.py",
 )
 
