@@ -17,7 +17,7 @@ class DataIntervalTests(unittest.TestCase):
             lambda _: {"a": [1, None, 3, 4], "b": [2, 8, 5, 7]}
         )
         result = command.execute("data", "a", "b", mode="paired")
-        self.assertEqual(result.interval.mean, 2)
+        self.assertEqual(result.interval.mean, -2)
         self.assertEqual(result.interval.missing_count, 1)
 
     # {
@@ -72,7 +72,7 @@ class DataIntervalTests(unittest.TestCase):
             capture_output=True,
             check=True,
         )
-        self.assertEqual(json.loads(valid.stdout)["interval"]["mean"], 2)
+        self.assertEqual(json.loads(valid.stdout)["interval"]["mean"], -2)
         invalid = subprocess.run(
             args, input='{"a":[1],"b":[]}', text=True, capture_output=True
         )

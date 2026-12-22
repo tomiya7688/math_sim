@@ -30,6 +30,8 @@ class DatasetInterval:
 #   フィールド: [_loader: 呼出側が許可したデータ取得関数]
 # }
 class DataIntervalCommand:
+    """Compute first minus second in both modes."""
+
     # {
     #   責務: [__init__: データ取得関数を保持する],
     #   処理: [1: 取得関数を保存する],
@@ -67,7 +69,7 @@ class DataIntervalCommand:
         data = self._loader(dataset_id)
         if mode == "paired":
             interval = paired_confidence_interval(
-                data[first], data[second], confidence=confidence
+                data[second], data[first], confidence=confidence
             )
         else:
             interval = independent_confidence_interval(
