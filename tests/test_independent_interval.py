@@ -43,3 +43,8 @@ class IndependentIntervalTests(unittest.TestCase):
             independent_confidence_interval([True, 1], [2, 3])
         with self.assertRaises(TypeError):
             independent_confidence_interval([1, 2], [2, 3], confidence=True)
+
+    def test_subnormal_standard_error_before_critical_value(self):
+        tiny = math.ulp(0.0)
+        result = independent_confidence_interval([0, tiny], [0, 0], confidence=0.95)
+        self.assertGreater(result.upper, tiny)

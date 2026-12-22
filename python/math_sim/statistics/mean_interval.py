@@ -1,6 +1,7 @@
 """Confidence intervals for a population mean using Student t inversion."""
 
 from dataclasses import dataclass
+from fractions import Fraction
 import math
 import statistics
 
@@ -44,6 +45,21 @@ def _critical_t(confidence, df):
         else:
             high = middle
     return high
+
+
+# {
+#   責務: [_interval_margin: 中間値の範囲を保って区間の幅を求める],
+#   処理: [1: 分散と臨界値を合成する, 2: 指数を分離して平方根を求める],
+#   引数: [variance: 平均差の分散, critical: t 臨界値],
+#   戻り値: [有理数で保持した区間の幅]
+# }
+def _interval_margin(variance: Fraction, critical: float) -> Fraction:
+    squared = variance * Fraction(critical) ** 2
+    if not squared:
+        return Fraction(0)
+    exponent = (squared.numerator.bit_length() - squared.denominator.bit_length()) // 2
+    scaled = squared / (Fraction(2) ** (2 * exponent))
+    return Fraction(math.sqrt(float(scaled))) * Fraction(2) ** exponent
 
 
 # {

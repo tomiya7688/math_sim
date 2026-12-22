@@ -58,3 +58,8 @@ class PairedIntervalTests(unittest.TestCase):
                     paired_confidence_interval(
                         [1, 2, 3], [2, 4, 6], confidence=confidence
                     )
+
+    def test_large_differences_with_finite_interval(self):
+        result = paired_confidence_interval([0, 0], [-1.5e308, 1.5e308], confidence=0.5)
+        self.assertAlmostEqual(result.upper / 1.5e308, 1)
+        self.assertEqual(result.lower, -result.upper)

@@ -6,8 +6,7 @@ import math
 import statistics
 
 from .descriptive import _collect
-from .independent_t import _sqrt_fraction
-from .mean_interval import _critical_t
+from .mean_interval import _critical_t, _interval_margin
 
 
 # {
@@ -56,7 +55,7 @@ def independent_confidence_interval(
     difference = ma - mb
     df = float(se2**2 / ((va / na) ** 2 / (na - 1) + (vb / nb) ** 2 / (nb - 1)))
     critical = _critical_t(confidence, df)
-    margin = Fraction(critical) * Fraction(_sqrt_fraction(se2))
+    margin = _interval_margin(se2, critical)
     lower, upper = float(difference - margin), float(difference + margin)
     result = (float(ma), float(mb), float(difference), lower, upper)
     if not all(math.isfinite(x) for x in result):

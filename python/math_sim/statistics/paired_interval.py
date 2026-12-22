@@ -5,7 +5,7 @@ import math
 import statistics
 
 from .descriptive import _collect
-from .mean_interval import MeanInterval, _critical_t
+from .mean_interval import MeanInterval, _critical_t, _interval_margin
 
 
 # {
@@ -33,13 +33,13 @@ def paired_confidence_interval(
     n = len(differences)
     if n < 2:
         raise ValueError("At least two complete pairs are required")
-    sd = statistics.stdev(differences)
-    if sd == 0:
+    variance = statistics.variance(differences)
+    if variance == 0:
         raise ValueError("Sample variance must be positive")
     critical = _critical_t(confidence, n - 1)
     mean = statistics.mean(differences)
-    margin = critical * (sd / math.sqrt(n))
-    lower, upper = float(mean - Fraction(margin)), float(mean + Fraction(margin))
+    margin = _interval_margin(variance / n, critical)
+    lower, upper = float(mean - margin), float(mean + margin)
     if not all(math.isfinite(x) for x in (lower, upper)):
         raise OverflowError("Interval is outside the supported range")
     return MeanInterval(float(mean), lower, upper, confidence, n - 1, n, missing)
