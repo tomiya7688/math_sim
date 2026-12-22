@@ -33,6 +33,7 @@ TEST_PATTERNS = (
     "test_t_statistics.py",
     "test_paired_t.py",
     "test_independent_t.py",
+    "test_student_t_probability.py",
 )
 
 
