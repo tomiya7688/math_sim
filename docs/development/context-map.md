@@ -33,3 +33,9 @@
 4. 正確な確認コマンドはリポジトリ設定と対象の既存チェックから選ぶ。対象外の全体読み込みや、存在を確認していないコマンドを前提にしない。
 
 現行のディレクトリ配置は変化するため、この索引と実ファイルが食い違ったら `rg --files` で確認し、入口リンクだけ更新する。
+
+## 平均差の信頼区間
+
+`python -m math_sim.interval_cli DATASET FIRST SECOND --mode paired` に列配列の JSON を標準入力で渡す。独立標本は `--mode independent` を指定する。GUI の Mean Interval は同じ計算コマンドを使用する。
+
+`application/interval_history.py` の `IntervalHistoryCommand` は保存関数を呼出側から受け取り、成功した計算の条件と結果を記録する。GUI と CLI の既定動作では履歴を保存しない。保存先の権限管理は呼出側が担当する。
