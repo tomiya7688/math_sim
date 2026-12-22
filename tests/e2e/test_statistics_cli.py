@@ -54,7 +54,13 @@ class StatisticsCliE2eTests(unittest.TestCase):
     def test_saved_input_and_conditions_replay(self):
         import tempfile
 
+        engine_version = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            cwd=Path(__file__).resolve().parents[2],
+            text=True,
+        ).strip()
         record = {
+            "engine_version": engine_version,
             "schema_version": 1,
             "dataset_id": "school",
             "columns": ["score"],
@@ -65,6 +71,7 @@ class StatisticsCliE2eTests(unittest.TestCase):
             path = Path(directory) / "record.json"
             path.write_text(json.dumps(record), encoding="utf-8")
             saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(saved["engine_version"], engine_version)
             self.assertEqual(saved["schema_version"], 1)
             self.assertEqual(saved["dataset_id"], "school")
             self.assertEqual(saved["columns"], ["score"])
