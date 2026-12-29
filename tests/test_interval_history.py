@@ -39,3 +39,46 @@ class IntervalHistoryTests(unittest.TestCase):
         history = IntervalHistoryCommand(self.command, fail)
         with self.assertRaises(OSError):
             history.execute("dataset", "a", "b", mode="paired")
+
+    # {
+    #   責務: [test_cli_history_is_opt_in: CLI の履歴出力を確認する],
+    #   処理: [1: 既定と履歴付きの結果を比較する, 2: 無効入力の失敗を確認する],
+    #   引数: [], 戻り値: []
+    # }
+    def test_cli_history_is_opt_in(self):
+        import subprocess
+        import sys
+
+        args = [
+            sys.executable,
+            "-m",
+            "math_sim.interval_cli",
+            "dataset",
+            "a",
+            "b",
+            "--mode",
+            "paired",
+        ]
+        data = '{"a":[2,4,6],"b":[1,2,3]}'
+        plain = subprocess.run(
+            args, input=data, text=True, capture_output=True, check=True
+        )
+        recorded = subprocess.run(
+            args + ["--include-history"],
+            input=data,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        result = json.loads(recorded.stdout)
+        self.assertEqual(result["result"], json.loads(plain.stdout))
+        self.assertEqual(result["history"]["interval"], result["result"]["interval"])
+        self.assertEqual(result["history"]["version"], result["result"]["version"])
+        invalid = subprocess.run(
+            args + ["--include-history"],
+            input='{"a":[],"b":[]}',
+            text=True,
+            capture_output=True,
+        )
+        self.assertEqual(invalid.returncode, 1)
+        self.assertEqual(invalid.stdout, "")
