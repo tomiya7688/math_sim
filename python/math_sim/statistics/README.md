@@ -110,3 +110,11 @@ PowerShell で `$env:PYTHONPATH='python'; python -m unittest discover -s tests -
 `python -m math_sim.permutation_test_cli DATASET FIRST SECOND --seed 0 --resamples 999`
 に列配列の JSON を標準入力で渡す。各列の欠損数を別々に記録する。
 `PYTHONPATH=python` を設定し、共通 Python テストランナーで検証する。
+
+## 正確符号順位検定
+
+`signed_rank_test.signed_rank_test` は独立した対応差が帰無仮説の下でゼロを中心に対称であると仮定する。
+ゼロ差を除き、絶対差の同順位には平均順位を付ける。符号割当を動的計画法で数え、
+両側では小さい側の裾確率を2倍して1を上限とする。非ゼロ差は最大50件とする。
+`DataSignedRankTestCommand` は許可された二列の差を有理数で計算し、欠損ペア数と契約版を記録する。
+対応差の対称性とペア間の独立性は利用者が確認する。
