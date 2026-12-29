@@ -54,3 +54,7 @@ math_sim.statistics.proportion_interval.proportion_interval(successes, trials, c
 `python/math_sim/statistics/sign_test.py` はペアの差の符号から正確二項検定を行う。
 入力条件と対立仮説は [統計モジュール](../../python/math_sim/statistics/README.md) を参照する。
 検証は `tests/test_sign_test.py` と共通 Python テストランナーを使用する。
+
+## 独立二標本の並べ替え検定
+
+統計上の前提、CLI と計算量の上限は [統計モジュール](../../python/math_sim/statistics/README.md) を参照する。

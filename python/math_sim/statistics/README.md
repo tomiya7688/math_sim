@@ -97,3 +97,16 @@ PowerShell で `$env:PYTHONPATH='python'; python -m unittest discover -s tests -
 
 `python -m unittest discover -s tests -p test_sign_test.py` を
 `python` を PYTHONPATH に設定して実行する。CI は共通 Python テストランナーから実行する。
+
+## 独立二標本の並べ替え検定
+
+`permutation_test.independent_permutation_test` は第1群から第2群を引いた平均差を使う。
+帰無仮説では観測値の群ラベルが交換可能であることを仮定する。独立性だけでは交換可能性は保証されない。
+両側は平均差の絶対値、片側は指定方向で同値を含む裾を数える。
+固定 seed でラベルを無作為に並べ替え、(該当回数 + 1)/(反復数 + 1) を返す。
+入力の二進数表現を整数に換算し、裾の比較で丸め誤差を避ける。
+合計 2000 件、反復 9999 回、件数と反復数の積 200 万を上限とする。
+
+`python -m math_sim.permutation_test_cli DATASET FIRST SECOND --seed 0 --resamples 999`
+に列配列の JSON を標準入力で渡す。各列の欠損数を別々に記録する。
+`PYTHONPATH=python` を設定し、共通 Python テストランナーで検証する。
