@@ -74,3 +74,5 @@ independent_t は独立2標本の Welch t 統計量と Satterthwaite 自由度�
 `independent_interval.independent_confidence_interval` は第1標本から第2標本を引いた平均差の Welch 区間を返す。標本間の独立性と各母集団の正規性を仮定し、等分散を仮定しない。各標本に2件以上が必要で、両方の分散がゼロなら拒否する。両関数の信頼係数は 1e-8 以上 1 未満とする。
 
 `PYTHONPATH=python python tools/run_python_unit_tests.py` で両区間の参照値と境界を検証する。
+
+固定 seed の正規標本を用いた被覆率検証は test_mean_interval_coverage.py と test_interval_coverage.py で行う。有限回のシミュレーションによる確認であり、非正規分布での被覆率を保証しない。
