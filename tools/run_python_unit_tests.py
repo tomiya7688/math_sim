@@ -41,6 +41,7 @@ TEST_PATTERNS = (
     "test_interval_history.py",
     "test_interval_page.py",
     "test_mean_interval_coverage.py",
+    "test_interval_coverage.py",
 )
 
 
