@@ -1,7 +1,7 @@
 """Wilson score confidence intervals for a Bernoulli probability."""
 
 from dataclasses import dataclass
-from math import sqrt
+from math import pi, sqrt
 from statistics import NormalDist
 
 
@@ -43,7 +43,16 @@ def proportion_interval(
         raise TypeError("Confidence must be numeric")
     if not 0 < confidence < 1:
         raise ValueError("Confidence must be between zero and one")
-    z = -NormalDist().inv_cdf((1 - confidence) / 2)
+    if confidence < 0.0001:
+        # Inverse erf series avoids rounding the tail probability to 0.5.
+        squared = confidence * confidence
+        z = (
+            sqrt(pi / 2)
+            * confidence
+            * (1 + pi * squared / 12 + 7 * pi * pi * squared * squared / 480)
+        )
+    else:
+        z = -NormalDist().inv_cdf((1 - confidence) / 2)
     p = successes / trials
     adjustment = z * z / trials
     center = (p + adjustment / 2) / (1 + adjustment)
@@ -55,4 +64,6 @@ def proportion_interval(
         lower = 0.0
     if successes == trials:
         upper = 1.0
-    return ProportionInterval(successes, trials, p, float(confidence), lower, upper)
+    return ProportionInterval(
+        successes, trials, p, float(confidence), min(p, lower), max(p, upper)
+    )

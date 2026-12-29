@@ -52,3 +52,11 @@ class ProportionIntervalTests(unittest.TestCase):
         for args in ((True, 2), (1, 2.0), (1, 2, False), (1, 2, "0.95")):
             with self.subTest(args=args), self.assertRaises(TypeError):
                 proportion_interval(*args)
+
+    def test_extreme_confidence(self):
+        result = proportion_interval(1, 2, 1e-10)
+        self.assertLess(result.lower, result.estimate)
+        self.assertGreater(result.upper, result.estimate)
+        for confidence in (float("inf"), float("-inf"), 10**400):
+            with self.subTest(confidence=confidence), self.assertRaises(ValueError):
+                proportion_interval(1, 2, confidence)
