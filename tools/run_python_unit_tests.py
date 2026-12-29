@@ -31,6 +31,8 @@ TEST_PATTERNS = (
     "test_grouped_numeric.py",
     "test_linear_regression.py",
     "test_binomial_test.py",
+    "test_signed_rank_test.py",
+    "test_data_signed_rank_test.py",
     "test_sign_test.py",
     "test_data_sign_test.py",
     "test_permutation_test.py",
