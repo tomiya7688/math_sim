@@ -33,6 +33,8 @@ TEST_PATTERNS = (
     "test_binomial_test.py",
     "test_sign_test.py",
     "test_data_sign_test.py",
+    "test_permutation_test.py",
+    "test_data_permutation_test.py",
     "test_t_statistics.py",
     "test_paired_t.py",
     "test_independent_t.py",
