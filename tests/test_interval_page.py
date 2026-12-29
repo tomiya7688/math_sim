@@ -46,6 +46,11 @@ class IntervalPageTests(unittest.TestCase):
         page.run()
         self.assertTrue(page.output.configure.call_args.kwargs["text"])
 
+    # {
+    #   責務: [test_history_is_opt_in_and_cleared_on_failure: 履歴の明示選択と失敗時の消去を確認する],
+    #   処理: [1: 既定と選択時の出力を確認する, 2: 無効入力で履歴が消えることを確認する],
+    #   引数: [], 戻り値: []
+    # }
     def test_history_is_opt_in_and_cleared_on_failure(self):
         page = self.make_page('{"a":[2,4,6],"b":[1,2,3]}', "paired")
         page.run()
