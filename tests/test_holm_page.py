@@ -24,13 +24,13 @@ class HolmPageTests(unittest.TestCase):
         page.include_history = Mock()
         page.include_history.get.return_value = False
         page.history_record = None
-        page.output = Mock()
+        page._set_output = Mock()
         return page
 
     def test_displays_adjustments_in_input_order(self):
         page = self.make_page('[["A", 0.01], ["B", 0.04]]')
         page.run()
-        output = page.output.configure.call_args.kwargs["text"]
+        output = page._set_output.call_args.args[0]
         self.assertIn("A: p=0.01, adjusted=0.02, reject", output)
         self.assertIn("B: p=0.04, adjusted=0.04, reject", output)
         self.assertLess(output.index("A:"), output.index("B:"))
@@ -40,7 +40,7 @@ class HolmPageTests(unittest.TestCase):
         page = self.make_page('[["A", 0.01], ["B", 0.04]]')
         page.include_history.get.return_value = True
         page.run()
-        output = page.output.configure.call_args.kwargs["text"]
+        output = page._set_output.call_args.args[0]
         self.assertEqual(
             json.loads(output.split("History: ", 1)[1]), page.history_record
         )
@@ -48,12 +48,18 @@ class HolmPageTests(unittest.TestCase):
         page.data.get.return_value = "{"
         page.run()
         self.assertIsNone(page.history_record)
-        self.assertTrue(page.output.configure.call_args.kwargs["text"])
+        self.assertTrue(page._set_output.call_args.args[0])
 
     def test_invalid_input_displays_error(self):
         for data in ("{}", '[["A", -1]]', '[["A", 0.1], ["A", 0.2]]'):
             with self.subTest(data=data):
                 page = self.make_page(data)
                 page.run()
-                self.assertTrue(page.output.configure.call_args.kwargs["text"])
+                self.assertTrue(page._set_output.call_args.args[0])
                 self.assertIsNone(page.history_record)
+
+    def test_boundary_decision_preserves_precision(self):
+        page = self.make_page('[["A", 0.05000001]]')
+        page.run()
+        output = page._set_output.call_args.args[0]
+        self.assertIn("adjusted=0.05000001, do not reject", output)

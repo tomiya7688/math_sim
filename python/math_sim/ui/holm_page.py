@@ -46,10 +46,24 @@ class HolmPage(tk.Frame):
             self, text="Include history in result", variable=self.include_history
         ).pack(anchor="w")
         tk.Button(self, text="Adjust p-values", command=self.run).pack(anchor="w")
-        self.output = tk.Label(
-            self, bg=theme.BG, fg=theme.TEXT, justify="left", wraplength=700
-        )
-        self.output.pack(anchor="w")
+        output_frame = tk.Frame(self, bg=theme.BG)
+        output_frame.pack(fill="both", expand=True)
+        self.output = tk.Text(output_frame, height=8, wrap="word", state="disabled")
+        scrollbar = tk.Scrollbar(output_frame, command=self.output.yview)
+        self.output.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        self.output.pack(side="left", fill="both", expand=True)
+
+    # {
+    #   責務: [_set_output: 読み取り専用の結果表示を更新する],
+    #   処理: [1: 表示を一時的に有効にして本文を置換する],
+    #   引数: [text: 表示内容], 戻り値: [],
+    # }
+    def _set_output(self, text):
+        self.output.configure(state="normal")
+        self.output.delete("1.0", "end")
+        self.output.insert("1.0", text)
+        self.output.configure(state="disabled")
 
     # {
     #   責務: [run: 比較族を補正して結果を表示する],
@@ -72,17 +86,17 @@ class HolmPage(tk.Frame):
             )
             if records:
                 self.history_record = records[0]
-            lines = [f"{result.family_name} (alpha={result.adjustment.alpha:g})"]
+            lines = [f"{result.family_name} (alpha={result.adjustment.alpha!r})"]
             for comparison in result.adjustment.comparisons:
                 decision = "reject" if comparison.reject else "do not reject"
                 lines.append(
-                    f"{comparison.name}: p={comparison.raw_p_value:g}, "
-                    f"adjusted={comparison.adjusted_p_value:g}, {decision}"
+                    f"{comparison.name}: p={comparison.raw_p_value!r}, "
+                    f"adjusted={comparison.adjusted_p_value!r}, {decision}"
                 )
             if self.history_record is not None:
                 lines.append(
                     "History: " + json.dumps(self.history_record, allow_nan=False)
                 )
-            self.output.configure(text="\n".join(lines))
+            self._set_output("\n".join(lines))
         except (ValueError, TypeError, OverflowError, RecursionError) as exc:
-            self.output.configure(text=str(exc))
+            self._set_output(str(exc))
