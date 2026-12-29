@@ -60,3 +60,5 @@ math_sim.statistics.proportion_interval.proportion_interval(successes, trials, c
 統計上の前提、CLI と計算量の上限は [統計モジュール](../../python/math_sim/statistics/README.md) を参照する。
 
 Holm 補正の GUI・CLI は `DataHolmAdjustmentCommand` を使用する。明示的な履歴取得には `application/holm_history.py` を使用し、永続化は呼出側が管理する。
+
+符号順位検定の GUI は Signed-Rank Test から実行する。対応列の第1列から第2列を引き、欠損ペアを除外する。独立性と差の対称性を確認する。検証は `tests/test_signed_rank_page.py` と共通 Python テストランナーを使う。

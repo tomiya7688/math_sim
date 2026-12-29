@@ -7,6 +7,7 @@ from math_sim.catalog import REGISTRY
 from math_sim.ui import theme
 from math_sim.ui.describe_page import DescribePage
 from math_sim.ui.holm_page import HolmPage
+from math_sim.ui.signed_rank_page import SignedRankPage
 from math_sim.ui.interval_page import IntervalPage
 from math_sim.ui.catalog_page import LearningCatalogPage
 from math_sim.ui.maze_generator_race_page import MazeGeneratorRacePage
@@ -60,6 +61,7 @@ class MainWindow(tk.Tk):
         self._nav_button("describe", "Data Summary")
         self._nav_button("interval", "Mean Interval")
         self._nav_button("holm", "Holm Adjustment")
+        self._nav_button("signed_rank", "Signed-Rank Test")
         self._nav_button("monte_carlo", "Monte Carlo")
         self._nav_button("random_tree", "Random Tree")
         self._nav_button("perceptron", "Perceptron")
@@ -112,6 +114,7 @@ class MainWindow(tk.Tk):
             "describe": DescribePage(self.page_host),
             "interval": IntervalPage(self.page_host),
             "holm": HolmPage(self.page_host),
+            "signed_rank": SignedRankPage(self.page_host),
             "home": LearningCatalogPage(self.page_host, REGISTRY, self._open_demo),
             "monte_carlo": MonteCarloPage(
                 self.page_host,
