@@ -32,6 +32,8 @@ TEST_PATTERNS = (
     "test_binomial_test.py",
     "test_holm.py",
     "test_holm_adjustment_cli.py",
+    "test_holm_history.py",
+    "test_holm_page.py",
     "test_signed_rank_test.py",
     "test_data_signed_rank_test.py",
     "test_sign_test.py",

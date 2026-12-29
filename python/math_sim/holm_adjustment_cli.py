@@ -6,6 +6,7 @@ import sys
 from dataclasses import asdict
 
 from math_sim.application.data_holm_adjustment import DataHolmAdjustmentCommand
+from math_sim.application.holm_history import HolmHistoryCommand
 
 
 # {
@@ -18,6 +19,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("family_name")
     parser.add_argument("--alpha", type=float, default=0.05)
+    parser.add_argument(
+        "--include-history",
+        action="store_true",
+        help="Include a history record in the JSON response",
+    )
     args = parser.parse_args(argv)
     try:
         comparisons = json.load(sys.stdin)
@@ -25,10 +31,15 @@ def main(argv=None):
             not isinstance(pair, list) or len(pair) != 2 for pair in comparisons
         ):
             raise ValueError("Expected an array of [name, p-value] pairs")
-        result = DataHolmAdjustmentCommand().execute(
-            args.family_name, comparisons, alpha=args.alpha
-        )
-        output = json.dumps(asdict(result), allow_nan=False)
+        command = DataHolmAdjustmentCommand()
+        records = []
+        if args.include_history:
+            command = HolmHistoryCommand(command, records.append)
+        result = command.execute(args.family_name, comparisons, alpha=args.alpha)
+        payload = asdict(result)
+        if args.include_history:
+            payload = {"result": payload, "history": records[0]}
+        output = json.dumps(payload, allow_nan=False)
     except (ValueError, TypeError, OverflowError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
