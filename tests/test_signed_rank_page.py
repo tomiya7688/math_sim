@@ -28,6 +28,8 @@ class SignedRankPageTests(unittest.TestCase):
             variable = Mock()
             variable.get.return_value = value
             setattr(page, name, variable)
+        page.include_history = Mock()
+        page.include_history.get.return_value = False
         page.output = Mock()
         return page
 
@@ -57,3 +59,16 @@ class SignedRankPageTests(unittest.TestCase):
         page.alternative.get.return_value = "invalid"
         page.run()
         self.assertIn("alternative", page.output.configure.call_args.kwargs["text"])
+
+    def test_history_is_opt_in_and_cleared_on_failure(self):
+        page = self.make_page('{"after":[2,3,4],"before":[1,1,1]}')
+        page.run()
+        self.assertIsNone(page.history_record)
+        page.include_history.get.return_value = True
+        page.run()
+        self.assertIsNotNone(page.history_record)
+        self.assertIn("History:", page.output.configure.call_args.kwargs["text"])
+        page.data.get.return_value = "{"
+        page.run()
+        self.assertIsNone(page.history_record)
+        self.assertNotIn("History:", page.output.configure.call_args.kwargs["text"])
