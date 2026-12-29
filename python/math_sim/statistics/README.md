@@ -76,3 +76,12 @@ independent_t は独立2標本の Welch t 統計量と Satterthwaite 自由度�
 `PYTHONPATH=python python tools/run_python_unit_tests.py` で両区間の参照値と境界を検証する。
 
 固定 seed の正規標本を用いた被覆率検証は test_mean_interval_coverage.py と test_interval_coverage.py で行う。有限回のシミュレーションによる確認であり、非正規分布での被覆率を保証しない。
+
+## 正確二項検定
+
+`binomial_test.binomial_test` は独立した同一成功確率の Bernoulli 試行を仮定する。
+成功数、試行数、帰無確率を指定し、`two-sided`、`less`、`greater` の p 値を返す。
+両側では観測結果以下の確率質量を持つ結果を合計する。帰無確率 0 と 1 も扱う。
+整数演算の計算量を制限するため試行数は 1～1000 とする。
+入力した浮動小数点数の正確な値を使用し、極小の p 値は 0 に丸められる場合がある。
+`python -m unittest discover -s tests -p test_binomial_test.py` で検証する。
