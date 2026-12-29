@@ -58,3 +58,5 @@ math_sim.statistics.proportion_interval.proportion_interval(successes, trials, c
 ## 独立二標本の並べ替え検定
 
 統計上の前提、CLI と計算量の上限は [統計モジュール](../../python/math_sim/statistics/README.md) を参照する。
+
+Holm 補正の GUI・CLI は `DataHolmAdjustmentCommand` を使用する。明示的な履歴取得には `application/holm_history.py` を使用し、永続化は呼出側が管理する。

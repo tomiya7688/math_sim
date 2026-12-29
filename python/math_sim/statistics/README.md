@@ -133,3 +133,9 @@ PowerShell で `$env:PYTHONPATH='python'; python -m unittest discover -s tests -
 に `[["A", 0.01], ["B", 0.04]]` のような JSON 配列を標準入力で渡す。
 検証は `tests/test_holm.py` と `tests/test_holm_adjustment_cli.py` を使用し、
 共通 Python テストランナーからも実行する。
+
+## Holm 補正の履歴
+
+`HolmHistoryCommand` は呼出側の保存関数に成功した補正結果を渡す。比較族名、手法、契約版、入力順の比較名と p 値、補正値、判定、有意水準を記録する。保存先の管理は呼出側が担当する。
+
+CLI の `--include-history` は結果と履歴を JSON に含める。既定の出力は従来どおり。GUI の Holm 画面でも履歴表示を選択でき、画面はファイルへ保存しない。
