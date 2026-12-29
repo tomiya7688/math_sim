@@ -9,7 +9,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 TEST_PATTERNS = (
     "test_registry.py",
@@ -31,6 +30,8 @@ TEST_PATTERNS = (
     "test_grouped_numeric.py",
     "test_linear_regression.py",
     "test_binomial_test.py",
+    "test_holm.py",
+    "test_holm_adjustment_cli.py",
     "test_signed_rank_test.py",
     "test_data_signed_rank_test.py",
     "test_sign_test.py",
