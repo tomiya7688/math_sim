@@ -30,6 +30,7 @@ TEST_PATTERNS = (
     "test_descriptive_golden.py",
     "test_grouped_numeric.py",
     "test_linear_regression.py",
+    "test_binomial_test.py",
     "test_t_statistics.py",
     "test_paired_t.py",
     "test_independent_t.py",
