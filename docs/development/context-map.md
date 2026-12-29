@@ -41,3 +41,5 @@
 `application/interval_history.py` の `IntervalHistoryCommand` は保存関数を呼出側から受け取り、成功した計算の条件と結果を記録する。GUI と CLI の既定動作では履歴を保存しない。保存先の権限管理は呼出側が担当する。
 
 CLI の `--include-history` は結果と履歴レコードを JSON に含める。永続化は呼出側が出力を保存することで行う。観測値の配列は履歴に含めない。既定の出力形式は従来どおり。
+
+GUI の Mean Interval では Include history in result を選ぶと、CLI と同じ履歴レコードを結果に表示する。既定は無効で、画面はファイルへ保存しない。
