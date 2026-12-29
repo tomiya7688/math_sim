@@ -5,7 +5,7 @@ from fractions import Fraction
 
 from math_sim.learning.expression import Expr
 from math_sim.learning.rules import fold_constants
-from math_sim.learning.trace import VerificationStatus
+from math_sim.learning.trace import CalculationTrace, VerificationStatus
 
 
 # {
@@ -43,3 +43,39 @@ class ConstantFoldingTests(unittest.TestCase):
                 fold_constants(expr)
         with self.assertRaises(TypeError):
             fold_constants("1+2")
+
+
+# {
+#   責務: [ConstantFoldTests: 定数畳み込みを検証する],
+#   フィールド: [],
+# }
+class LocalConstantFoldTests(unittest.TestCase):
+    # {
+    #   責務: [test_nested_path: 指定位置のみ変形し記録を連結する],
+    #   処理: [1: 共有された子の片方を変形する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_nested_path(self):
+        shared = Expr.add(Expr.constant(2), Expr.constant(3))
+        original = Expr.multiply(shared, shared)
+        first = fold_constants(original, (0,))
+        second = fold_constants(first.output_expr, (1,))
+        self.assertIs(first.output_expr.args[1], shared)
+        self.assertEqual(first.expression_path, (0,))
+        self.assertEqual(original.args, (shared, shared))
+        CalculationTrace((first, second))
+
+    # {
+    #   責務: [test_invalid_targets: 不正な位置と対象を拒否する],
+    #   処理: [1: 添字と演算の制約を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_invalid_targets(self):
+        expression = Expr.add(Expr.symbol("x"), Expr.constant(1))
+        for path in ((), (2,), (-1,), (True,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                fold_constants(expression, path)
+        with self.assertRaises(ValueError):
+            fold_constants(Expr.power(Expr.constant(2), Expr.constant(3)))
+        with self.assertRaises(TypeError):
+            fold_constants("x")
