@@ -84,4 +84,4 @@ independent_t は独立2標本の Welch t 統計量と Satterthwaite 自由度�
 両側では観測結果以下の確率質量を持つ結果を合計する。帰無確率 0 と 1 も扱う。
 整数演算の計算量を制限するため試行数は 1～1000 とする。
 入力した浮動小数点数の正確な値を使用し、極小の p 値は 0 に丸められる場合がある。
-`python -m unittest discover -s tests -p test_binomial_test.py` で検証する。
+PowerShell で `$env:PYTHONPATH='python'; python -m unittest discover -s tests -p test_binomial_test.py` を実行する。
