@@ -205,3 +205,25 @@ class ExpressionContext:
             raise ValueError("bound variables must be a tuple of identifiers")
         if len(set(self.bound_variables)) != len(self.bound_variables):
             raise ValueError("bound variables must be unique")
+
+
+# {
+#   責務: [same_expression: 式の構造を反復的に比較する],
+#   処理: [1: 比較待ちのノード対を取り出す, 2: 比較済みの対を除外する, 3: 子ノードを比較する],
+#   引数: [left: 左の式, right: 右の式],
+#   戻り値: [同じ構造なら真]
+# }
+def same_expression(left: Expr, right: Expr) -> bool:
+    """Compare expression structures without recursive or repeated DAG traversal."""
+    pending = [(left, right)]
+    seen: set[tuple[int, int]] = set()
+    while pending:
+        a, b = pending.pop()
+        pair = (id(a), id(b))
+        if a is b or pair in seen:
+            continue
+        if a.kind != b.kind or a.value != b.value or len(a.args) != len(b.args):
+            return False
+        seen.add(pair)
+        pending.extend(zip(a.args, b.args))
+    return True

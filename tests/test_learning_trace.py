@@ -81,6 +81,29 @@ class CalculationTraceTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             CalculationTrace((step,), "real")
 
+    # {
+    #   責務: [test_deep_and_shared_expressions: 深い式と共有ノードを比較する],
+    #   処理: [1: 別々に構築した式の連続性を検査する],
+    #   引数: [], 戻り値: []
+    # }
+    def test_deep_and_shared_expressions(self):
+        a, b = Expr.symbol("x"), Expr.symbol("x")
+        for _ in range(1200):
+            a, b = Expr.power(a, Expr.constant(2)), Expr.power(b, Expr.constant(2))
+        first = CalculationStep("first", a, a, (), "説明")
+        second = CalculationStep("second", b, b, (), "説明")
+        CalculationTrace((first, second))
+        a, b = Expr.symbol("x"), Expr.symbol("x")
+        for _ in range(30):
+            a, b = Expr.add(a, a), Expr.add(b, b)
+        first = CalculationStep("first", a, a, (), "説明")
+        second = CalculationStep("second", b, b, (), "説明")
+        CalculationTrace((first, second))
+        with self.assertRaises(ValueError):
+            CalculationTrace(
+                (first, CalculationStep("other", Expr.symbol("y"), b, (), "説明"))
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

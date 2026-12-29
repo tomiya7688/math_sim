@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from .expression import Expr, ExpressionContext
+from .expression import Expr, ExpressionContext, same_expression
 
 
 # {
@@ -133,5 +133,5 @@ class CalculationTrace:
         if self.context is not None and not isinstance(self.context, ExpressionContext):
             raise TypeError("context must be an ExpressionContext or None")
         for previous, following in zip(self.steps, self.steps[1:]):
-            if previous.output_expr != following.input_expr:
+            if not same_expression(previous.output_expr, following.input_expr):
                 raise ValueError("adjacent steps must share the same expression")
