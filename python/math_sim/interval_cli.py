@@ -6,6 +6,7 @@ import sys
 from dataclasses import asdict
 
 from math_sim.application.data_interval import DataIntervalCommand
+from math_sim.application.interval_history import IntervalHistoryCommand
 
 
 # {
@@ -21,6 +22,11 @@ def main(argv=None):
     parser.add_argument("second")
     parser.add_argument("--mode", choices=("paired", "independent"), required=True)
     parser.add_argument("--confidence", type=float, default=0.95)
+    parser.add_argument(
+        "--include-history",
+        action="store_true",
+        help="Include a history record in the JSON response",
+    )
     args = parser.parse_args(argv)
     try:
         data = json.load(sys.stdin)
@@ -28,14 +34,21 @@ def main(argv=None):
             not isinstance(v, list) for v in data.values()
         ):
             raise ValueError("Expected an object of column arrays")
-        result = DataIntervalCommand(lambda _: data).execute(
+        command = DataIntervalCommand(lambda _: data)
+        records = []
+        if args.include_history:
+            command = IntervalHistoryCommand(command, records.append)
+        result = command.execute(
             args.dataset_id,
             args.first,
             args.second,
             mode=args.mode,
             confidence=args.confidence,
         )
-        output = json.dumps(asdict(result), allow_nan=False)
+        payload = asdict(result)
+        if args.include_history:
+            payload = {"result": payload, "history": records[0]}
+        output = json.dumps(payload, allow_nan=False)
     except (ValueError, TypeError, KeyError, OverflowError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
