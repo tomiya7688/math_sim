@@ -40,6 +40,11 @@ class IntervalHistoryTests(unittest.TestCase):
         with self.assertRaises(OSError):
             history.execute("dataset", "a", "b", mode="paired")
 
+    # {
+    #   責務: [test_cli_history_is_opt_in: CLI の履歴出力を確認する],
+    #   処理: [1: 既定と履歴付きの結果を比較する, 2: 無効入力の失敗を確認する],
+    #   引数: [], 戻り値: []
+    # }
     def test_cli_history_is_opt_in(self):
         import subprocess
         import sys
