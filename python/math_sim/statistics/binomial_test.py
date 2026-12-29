@@ -6,9 +6,7 @@ from fractions import Fraction
 
 # {
 #   責務: [BinomialTest: 二項検定の条件と結果を保持する],
-#   処理: [1: 成功数と試行数、帰無確率、対立仮説、p値を保持する],
-#   引数: [successes: 成功数, trials: 試行数, null_probability: 帰無確率, alternative: 対立仮説, p_value: p値],
-#   戻り値: [BinomialTest: 不変の検定結果]
+#   フィールド: [successes: 成功数, trials: 試行数, null_probability: 帰無確率, alternative: 対立仮説, p_value: p値],
 # }
 @dataclass(frozen=True)
 class BinomialTest:
