@@ -1,0 +1,207 @@
+"""Immutable mathematical expressions and their interpretation context."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+from fractions import Fraction
+
+
+# {
+#   責務: [
+#     ExprKind: 式ノードの演算種別を定義する
+#   ],
+#   フィールド: [
+#     各値: 対応する演算種別
+#   ]
+# }
+class ExprKind(str, Enum):
+    """Supported expression node operations."""
+
+    CONSTANT = "constant"
+    SYMBOL = "symbol"
+    ADD = "add"
+    MULTIPLY = "multiply"
+    POWER = "power"
+
+
+# {
+#   責務: [
+#     Expr: 数式を不変の木として保持する
+#   ],
+#   フィールド: [
+#     kind: 演算種別, value: 定数または記号, args: 子ノード
+#   ]
+# }
+@dataclass(frozen=True)
+class Expr:
+    """An exact, immutable expression tree without executable input."""
+
+    kind: ExprKind
+    value: int | Fraction | str | None = None
+    args: tuple[Expr, ...] = ()
+
+    # {
+    #   責務: [
+    #     __post_init__: ノードの構造を検証する
+    #   ],
+    #   処理: [
+    #     1: 型と演算種別を確認する,
+    #     2: 値と引数の制約を確認する,
+    #   ],
+    #   引数: [self: 検証するノード],
+    #   戻り値: []
+    # }
+    def __post_init__(self) -> None:
+        if not isinstance(self.kind, ExprKind):
+            raise TypeError("kind must be an ExprKind")
+        if not isinstance(self.args, tuple) or not all(
+            isinstance(arg, Expr) for arg in self.args
+        ):
+            raise TypeError("args must be a tuple of expressions")
+        if self.kind is ExprKind.CONSTANT:
+            if (
+                isinstance(self.value, bool)
+                or not isinstance(self.value, (int, Fraction))
+                or self.args
+            ):
+                raise ValueError("constant requires an exact number and no arguments")
+        elif self.kind is ExprKind.SYMBOL:
+            if (
+                not isinstance(self.value, str)
+                or not self.value.isidentifier()
+                or self.args
+            ):
+                raise ValueError("symbol requires an identifier and no arguments")
+        else:
+            if self.value is not None:
+                raise ValueError("operation cannot have a value")
+            if self.kind is ExprKind.POWER and len(self.args) != 2:
+                raise ValueError("power requires a base and exponent")
+            if self.kind in (ExprKind.ADD, ExprKind.MULTIPLY) and len(self.args) < 2:
+                raise ValueError(
+                    "addition and multiplication require at least two operands"
+                )
+
+    # {
+    #   責務: [
+    #     constant: 厳密な数値定数を作る
+    #   ],
+    #   処理: [
+    #     1: 定数ノードを構築する
+    #   ],
+    #   引数: [value: 整数または有理数],
+    #   戻り値: [result: 定数ノード]
+    # }
+    @classmethod
+    def constant(cls, value: int | Fraction) -> Expr:
+        """Create an exact numeric constant."""
+        return cls(ExprKind.CONSTANT, value)
+
+    # {
+    #   責務: [
+    #     symbol: 変数を表すノードを作る
+    #   ],
+    #   処理: [
+    #     1: 記号ノードを構築する
+    #   ],
+    #   引数: [name: 変数名],
+    #   戻り値: [result: 記号ノード]
+    # }
+    @classmethod
+    def symbol(cls, name: str) -> Expr:
+        """Create a named variable."""
+        return cls(ExprKind.SYMBOL, name)
+
+    # {
+    #   責務: [
+    #     add: 和のノードを作る
+    #   ],
+    #   処理: [
+    #     1: 順序を保って加算ノードを構築する
+    #   ],
+    #   引数: [args: 加算する式],
+    #   戻り値: [result: 加算ノード]
+    # }
+    @classmethod
+    def add(cls, *args: Expr) -> Expr:
+        """Create a sum in the supplied operand order."""
+        return cls(ExprKind.ADD, args=args)
+
+    # {
+    #   責務: [
+    #     multiply: 積のノードを作る
+    #   ],
+    #   処理: [
+    #     1: 順序を保って乗算ノードを構築する
+    #   ],
+    #   引数: [args: 乗算する式],
+    #   戻り値: [result: 乗算ノード]
+    # }
+    @classmethod
+    def multiply(cls, *args: Expr) -> Expr:
+        """Create a product in the supplied operand order."""
+        return cls(ExprKind.MULTIPLY, args=args)
+
+    # {
+    #   責務: [
+    #     power: 累乗のノードを作る
+    #   ],
+    #   処理: [
+    #     1: 底と指数からノードを構築する
+    #   ],
+    #   引数: [base: 底, exponent: 指数],
+    #   戻り値: [result: 累乗ノード]
+    # }
+    @classmethod
+    def power(cls, base: Expr, exponent: Expr) -> Expr:
+        """Create a power expression."""
+        return cls(ExprKind.POWER, args=(base, exponent))
+
+
+# {
+#   責務: [
+#     ExpressionContext: 式の解釈条件を保持する
+#   ],
+#   フィールド: [
+#     domain: 定義域, assumptions: 仮定, convention: 変換規約, bound_variables: 束縛変数
+#   ]
+# }
+@dataclass(frozen=True)
+class ExpressionContext:
+    """Record the domain, assumptions, convention and bound variable names."""
+
+    domain: str
+    assumptions: tuple[str, ...] = ()
+    convention: str | None = None
+    bound_variables: tuple[str, ...] = ()
+
+    # {
+    #   責務: [
+    #     __post_init__: 解釈条件の構造を検証する
+    #   ],
+    #   処理: [
+    #     1: 定義域と規約を確認する,
+    #     2: 仮定と束縛変数を確認する,
+    #   ],
+    #   引数: [self: 解釈条件],
+    #   戻り値: []
+    # }
+    def __post_init__(self) -> None:
+        if not isinstance(self.domain, str) or not self.domain.strip():
+            raise ValueError("domain must be a nonempty string")
+        if self.convention is not None and (
+            not isinstance(self.convention, str) or not self.convention.strip()
+        ):
+            raise ValueError("convention must be a nonempty string or None")
+        if not isinstance(self.assumptions, tuple) or not all(
+            isinstance(item, str) and item.strip() for item in self.assumptions
+        ):
+            raise ValueError("assumptions must be a tuple of nonempty strings")
+        if not isinstance(self.bound_variables, tuple) or not all(
+            isinstance(item, str) and item.isidentifier()
+            for item in self.bound_variables
+        ):
+            raise ValueError("bound variables must be a tuple of identifiers")
+        if len(set(self.bound_variables)) != len(self.bound_variables):
+            raise ValueError("bound variables must be unique")
