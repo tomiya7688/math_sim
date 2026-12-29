@@ -4,6 +4,7 @@ import json
 import tkinter as tk
 
 from math_sim.application.data_interval import DataIntervalCommand
+from math_sim.application.interval_history import IntervalHistoryCommand
 from math_sim.ui import theme
 
 
@@ -27,6 +28,8 @@ class IntervalPage(tk.Frame):
         self.second = tk.StringVar(value="after")
         self.mode = tk.StringVar(value="paired")
         self.confidence = tk.StringVar(value="0.95")
+        self.include_history = tk.BooleanVar(value=False)
+        self.history_record = None
         tk.Label(
             self, text="Mean Difference Interval", bg=theme.BG, fg=theme.TEXT
         ).pack(anchor="w")
@@ -46,8 +49,13 @@ class IntervalPage(tk.Frame):
         self.data = tk.Text(self, height=6)
         self.data.insert("1.0", '{"before": [10, 20, 30], "after": [12, 21, 34]}')
         self.data.pack(fill="x")
+        tk.Checkbutton(
+            self, text="Include history in result", variable=self.include_history
+        ).pack(anchor="w")
         tk.Button(self, text="Calculate interval", command=self.run).pack(anchor="w")
-        self.output = tk.Label(self, bg=theme.BG, fg=theme.TEXT, justify="left")
+        self.output = tk.Label(
+            self, bg=theme.BG, fg=theme.TEXT, justify="left", wraplength=700
+        )
         self.output.pack(anchor="w")
 
     # {
@@ -58,28 +66,41 @@ class IntervalPage(tk.Frame):
     # }
     def run(self):
         """Calculate only when requested and display validation errors."""
+        self.history_record = None
         try:
             data = json.loads(self.data.get("1.0", "end"))
             if not isinstance(data, dict) or any(
                 not isinstance(v, list) for v in data.values()
             ):
                 raise ValueError("Expected an object of column arrays")
-            result = DataIntervalCommand(lambda _: data).execute(
+            command = DataIntervalCommand(lambda _: data)
+            records = []
+            if self.include_history.get():
+                command = IntervalHistoryCommand(command, records.append)
+            result = command.execute(
                 self.dataset_id.get(),
                 self.first.get(),
                 self.second.get(),
                 mode=self.mode.get(),
                 confidence=float(self.confidence.get()),
             )
+            if records:
+                self.history_record = records[0]
             interval = result.interval
             difference = (
                 interval.mean if result.mode == "paired" else interval.difference
+            )
+            history_text = (
+                "\nHistory: " + json.dumps(self.history_record, allow_nan=False)
+                if self.history_record is not None
+                else ""
             )
             self.output.configure(
                 text=(
                     f"{result.first} − {result.second}: {difference:g}\n"
                     f"Confidence {interval.confidence:g}: [{interval.lower:g}, {interval.upper:g}]\n"
                     f"Degrees of freedom: {interval.degrees_of_freedom:g}"
+                    f"{history_text}"
                 )
             )
         except (ValueError, TypeError, KeyError, OverflowError, RecursionError) as exc:

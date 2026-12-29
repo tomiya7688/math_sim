@@ -26,6 +26,9 @@ class IntervalPageTests(unittest.TestCase):
             variable = Mock()
             variable.get.return_value = value
             setattr(page, name, variable)
+        page.include_history = Mock()
+        page.include_history.get.return_value = False
+        page.history_record = None
         page.output = Mock()
         return page
 
@@ -42,3 +45,21 @@ class IntervalPageTests(unittest.TestCase):
         page = self.make_page("{", "paired")
         page.run()
         self.assertTrue(page.output.configure.call_args.kwargs["text"])
+
+    def test_history_is_opt_in_and_cleared_on_failure(self):
+        page = self.make_page('{"a":[2,4,6],"b":[1,2,3]}', "paired")
+        page.run()
+        self.assertIsNone(page.history_record)
+        page.include_history.get.return_value = True
+        page.run()
+        self.assertEqual(page.history_record["first"], "a")
+        self.assertEqual(page.history_record["mode"], "paired")
+        import json
+
+        output = page.output.configure.call_args.kwargs["text"]
+        self.assertEqual(
+            json.loads(output.split("History: ", 1)[1]), page.history_record
+        )
+        page.data.get.return_value = "{"
+        page.run()
+        self.assertIsNone(page.history_record)
