@@ -1,0 +1,71 @@
+"""Tests for immutable exact expressions and interpretation context."""
+
+import unittest
+from dataclasses import FrozenInstanceError
+from fractions import Fraction
+
+from math_sim.learning.expression import Expr, ExpressionContext, ExprKind
+
+
+# {
+#   責務: [ExpressionTests: 式と文脈の契約を検証する],
+#   フィールド: [],
+# }
+class ExpressionTests(unittest.TestCase):
+    # {
+    #   責務: [test_exact_tree: 正確な式の構造を検証する],
+    #   処理: [1: 有理数と演算の構造を比較する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_exact_tree(self):
+        x = Expr.symbol("x")
+        half = Expr.constant(Fraction(1, 2))
+        tree = Expr.add(Expr.multiply(half, x), Expr.power(x, Expr.constant(2)))
+        self.assertEqual(tree.kind, ExprKind.ADD)
+        self.assertEqual(tree.args[0].args[0].value, Fraction(1, 2))
+        self.assertEqual(tree.args[1].args, (x, Expr.constant(2)))
+        with self.assertRaises(FrozenInstanceError):
+            tree.value = 3
+
+    # {
+    #   責務: [test_invalid_nodes: 不正な式を拒否する],
+    #   処理: [1: 不正な入力の例外を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_invalid_nodes(self):
+        for value in (True, 1.5, "2"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                Expr.constant(value)
+        for name in ("", "x + y", "f()", "a.b"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                Expr.symbol(name)
+        with self.assertRaises(ValueError):
+            Expr.add(Expr.symbol("x"))
+        with self.assertRaises(TypeError):
+            Expr.multiply(Expr.symbol("x"), 2)
+        with self.assertRaises(ValueError):
+            Expr(ExprKind.POWER, args=(Expr.symbol("x"),))
+        with self.assertRaises(ValueError):
+            Expr(ExprKind.SYMBOL, "x", (Expr.constant(1),))
+
+    # {
+    #   責務: [test_context: 定義域と束縛の検証を確認する],
+    #   処理: [1: 有効な文脈と無効な文脈を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_context(self):
+        context = ExpressionContext("real", ("x > 0",), "angular frequency", ("t",))
+        self.assertEqual(context.bound_variables, ("t",))
+        for kwargs in (
+            {"domain": " "},
+            {"domain": "real", "assumptions": ("",)},
+            {"domain": "real", "bound_variables": ("t", "t")},
+            {"domain": "real", "bound_variables": ("t + 1",)},
+            {"domain": "real", "convention": ""},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                ExpressionContext(**kwargs)
+
+
+if __name__ == "__main__":
+    unittest.main()

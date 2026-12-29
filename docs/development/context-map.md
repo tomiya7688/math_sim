@@ -12,6 +12,8 @@
 - Python依存方向・C++ include・CMake target link境界: [Architecture checker](../../tools/architecture/README.md)、[依存ルール](../../.github/dependency-rules.json)
 - README必須項目とCI検査: [READMEポリシー](../readme-policy.md)、[READMEゲート](../../tools/architecture/README.md)
 
+- 計算学習の式とトレース: [学習契約](../../python/math_sim/learning/README.md)
+
 ## 変更の種類から探す
 
 | 作業 | 最初に見る場所 | 次に絞って見る場所 |
