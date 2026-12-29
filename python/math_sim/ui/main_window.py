@@ -3,13 +3,13 @@ from __future__ import annotations
 import tkinter as tk
 
 from math_sim.application import ApplicationServices
+from math_sim.application.data_signed_rank_test import DataSignedRankTestCommand
 from math_sim.catalog import REGISTRY
 from math_sim.ui import theme
+from math_sim.ui.catalog_page import LearningCatalogPage
 from math_sim.ui.describe_page import DescribePage
 from math_sim.ui.holm_page import HolmPage
-from math_sim.ui.signed_rank_page import SignedRankPage
 from math_sim.ui.interval_page import IntervalPage
-from math_sim.ui.catalog_page import LearningCatalogPage
 from math_sim.ui.maze_generator_race_page import MazeGeneratorRacePage
 from math_sim.ui.maze_page import MazePage
 from math_sim.ui.mlp_page import MlpPage
@@ -17,6 +17,7 @@ from math_sim.ui.monte_carlo_page import MonteCarloPage
 from math_sim.ui.pathfinding_page import PathfindingRouterPage
 from math_sim.ui.perceptron_page import PerceptronPage
 from math_sim.ui.random_tree_page import RandomTreePage
+from math_sim.ui.signed_rank_page import SignedRankPage
 
 
 class MainWindow(tk.Tk):
@@ -114,7 +115,9 @@ class MainWindow(tk.Tk):
             "describe": DescribePage(self.page_host),
             "interval": IntervalPage(self.page_host),
             "holm": HolmPage(self.page_host),
-            "signed_rank": SignedRankPage(self.page_host),
+            "signed_rank": SignedRankPage(
+                self.page_host, lambda data: DataSignedRankTestCommand(lambda _: data)
+            ),
             "home": LearningCatalogPage(self.page_host, REGISTRY, self._open_demo),
             "monte_carlo": MonteCarloPage(
                 self.page_host,

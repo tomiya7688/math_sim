@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import Mock
 
 try:
+    from math_sim.application.data_signed_rank_test import DataSignedRankTestCommand
     from math_sim.ui.signed_rank_page import SignedRankPage
 except ModuleNotFoundError as exc:
     if exc.name not in ("tkinter", "_tkinter"):
@@ -14,6 +15,7 @@ except ModuleNotFoundError as exc:
 class SignedRankPageTests(unittest.TestCase):
     def make_page(self, data):
         page = SignedRankPage.__new__(SignedRankPage)
+        page._command_factory = lambda data: DataSignedRankTestCommand(lambda _: data)
         page.data = Mock()
         page.data.get.return_value = data
         for name, value in (

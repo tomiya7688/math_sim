@@ -3,7 +3,6 @@
 import json
 import tkinter as tk
 
-from math_sim.application.data_signed_rank_test import DataSignedRankTestCommand
 from math_sim.ui import theme
 
 
@@ -17,11 +16,12 @@ class SignedRankPage(tk.Frame):
     # {
     #   責務: [__init__: 検定の入力と結果表示を構築する],
     #   処理: [1: 入力欄と実行ボタンを配置する],
-    #   引数: [parent: 親ウィジェット],
+    #   引数: [parent: 親ウィジェット, command_factory: データから検定コマンドを作る関数],
     #   戻り値: [],
     # }
-    def __init__(self, parent):
+    def __init__(self, parent, command_factory):
         super().__init__(parent, bg=theme.BG)
+        self._command_factory = command_factory
         self.dataset_id = tk.StringVar(value="local")
         self.first = tk.StringVar(value="after")
         self.second = tk.StringVar(value="before")
@@ -68,7 +68,7 @@ class SignedRankPage(tk.Frame):
                 not isinstance(v, list) for v in data.values()
             ):
                 raise ValueError("Expected an object of column arrays")
-            result = DataSignedRankTestCommand(lambda _: data).execute(
+            result = self._command_factory(data).execute(
                 self.dataset_id.get(),
                 self.first.get(),
                 self.second.get(),
