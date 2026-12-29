@@ -43,3 +43,7 @@
 CLI の `--include-history` は結果と履歴レコードを JSON に含める。永続化は呼出側が出力を保存することで行う。観測値の配列は履歴に含めない。既定の出力形式は従来どおり。
 
 GUI の Mean Interval では Include history in result を選ぶと、CLI と同じ履歴レコードを結果に表示する。既定は無効で、画面はファイルへ保存しない。
+
+## 比率の信頼区間
+
+math_sim.statistics.proportion_interval.proportion_interval(successes, trials, confidence=0.95) は独立で共通の成功確率を持つベルヌーイ試行に対し、Wilson score 法の両側近似信頼区間を返す。成功数は 0 以上試行数以下、試行数は正の整数、信頼水準は 0 より大きく 1 未満とする。成功数が 0 または試行数と等しい場合も区間を計算する。
