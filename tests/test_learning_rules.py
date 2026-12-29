@@ -46,7 +46,7 @@ class ConstantFoldingTests(unittest.TestCase):
 
 
 # {
-#   責務: [ConstantFoldTests: 定数畳み込みを検証する],
+#   責務: [LocalConstantFoldTests: 定数畳み込みを検証する],
 #   フィールド: [],
 # }
 class LocalConstantFoldTests(unittest.TestCase):
@@ -60,6 +60,10 @@ class LocalConstantFoldTests(unittest.TestCase):
         original = Expr.multiply(shared, shared)
         first = fold_constants(original, (0,))
         second = fold_constants(first.output_expr, (1,))
+        self.assertEqual(first.output_expr.args[0], Expr.constant(5))
+        self.assertEqual(
+            second.output_expr, Expr.multiply(Expr.constant(5), Expr.constant(5))
+        )
         self.assertIs(first.output_expr.args[1], shared)
         self.assertEqual(first.expression_path, (0,))
         self.assertEqual(original.args, (shared, shared))
