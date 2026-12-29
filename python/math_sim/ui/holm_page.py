@@ -18,7 +18,8 @@ class HolmPage(tk.Frame):
     # {
     #   責務: [__init__: 入力欄と結果表示を構築する],
     #   処理: [1: 入力欄と操作を配置する],
-    #   引数: [parent: 親ウィジェット], 戻り値: [],
+    #   引数: [parent: 親ウィジェット],
+    #   戻り値: [],
     # }
     def __init__(self, parent):
         super().__init__(parent, bg=theme.BG)
@@ -57,7 +58,8 @@ class HolmPage(tk.Frame):
     # {
     #   責務: [_set_output: 読み取り専用の結果表示を更新する],
     #   処理: [1: 表示を一時的に有効にして本文を置換する],
-    #   引数: [text: 表示内容], 戻り値: [],
+    #   引数: [text: 表示内容],
+    #   戻り値: [],
     # }
     def _set_output(self, text):
         self.output.configure(state="normal")
@@ -68,7 +70,8 @@ class HolmPage(tk.Frame):
     # {
     #   責務: [run: 比較族を補正して結果を表示する],
     #   処理: [1: JSONを読む, 2: 補正して結果またはエラーを表示する],
-    #   引数: [], 戻り値: [],
+    #   引数: [],
+    #   戻り値: [],
     # }
     def run(self):
         """Calculate on request, clearing any previous history on failure."""
