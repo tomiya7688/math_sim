@@ -46,9 +46,13 @@ class HolmPageTests(unittest.TestCase):
         )
         self.assertEqual(page.history_record["family_name"], "trial")
         page.data.get.return_value = "{"
+        page._set_output.reset_mock()
         page.run()
         self.assertIsNone(page.history_record)
-        self.assertTrue(page._set_output.call_args.args[0])
+        page._set_output.assert_called_once()
+        error = page._set_output.call_args.args[0]
+        self.assertIn("Expecting property name", error)
+        self.assertNotIn("History:", error)
 
     def test_invalid_input_displays_error(self):
         for data in ("{}", '[["A", -1]]', '[["A", 0.1], ["A", 0.2]]'):
