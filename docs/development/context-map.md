@@ -47,3 +47,10 @@ GUI の Mean Interval では Include history in result を選ぶと、CLI と同
 ## 比率の信頼区間
 
 math_sim.statistics.proportion_interval.proportion_interval(successes, trials, confidence=0.95) は独立で共通の成功確率を持つベルヌーイ試行に対し、Wilson score 法の両側近似信頼区間を返す。成功数は 0 以上試行数以下、試行数は正の整数、信頼水準は 0 より大きく 1 未満とする。成功数が 0 または試行数と等しい場合も区間を計算する。
+
+
+## 正確符号検定
+
+`python/math_sim/statistics/sign_test.py` はペアの差の符号から正確二項検定を行う。
+入力条件と対立仮説は [統計モジュール](../../python/math_sim/statistics/README.md) を参照する。
+検証は `tests/test_sign_test.py` と共通 Python テストランナーを使用する。

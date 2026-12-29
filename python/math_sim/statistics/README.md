@@ -85,3 +85,15 @@ independent_t は独立2標本の Welch t 統計量と Satterthwaite 自由度�
 整数演算の計算量を制限するため試行数は 1～1000 とする。
 入力した浮動小数点数の正確な値を使用し、極小の p 値は 0 に丸められる場合がある。
 PowerShell で `$env:PYTHONPATH='python'; python -m unittest discover -s tests -p test_binomial_test.py` を実行する。
+
+
+## 正確符号検定
+
+`sign_test.sign_test` は独立したペアの差を受け取り、ゼロの差を除外して
+帰無仮説の正負確率 0.5 に対する正確二項 p 値を計算する。
+差の方向は呼出側で統一する。有限の数値を指定し、非ゼロの差は 1～1000 件とする。
+対立仮説は `two-sided`（既定）、`less`、`greater` を指定し、有意水準は
+`alpha=0.05` が既定となる。全件が同値の場合は検定できない。
+
+`python -m unittest discover -s tests -p test_sign_test.py` を
+`python` を PYTHONPATH に設定して実行する。CI は共通 Python テストランナーから実行する。
