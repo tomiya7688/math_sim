@@ -35,6 +35,7 @@ TEST_PATTERNS = (
     "test_holm_history.py",
     "test_holm_page.py",
     "test_signed_rank_test.py",
+    "test_signed_rank_page.py",
     "test_data_signed_rank_test.py",
     "test_sign_test.py",
     "test_data_sign_test.py",
