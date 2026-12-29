@@ -118,3 +118,18 @@ PowerShell で `$env:PYTHONPATH='python'; python -m unittest discover -s tests -
 両側では小さい側の裾確率を2倍して1を上限とする。非ゼロ差は最大50件とする。
 `DataSignedRankTestCommand` は許可された二列の差を有理数で計算し、欠損ペア数と契約版を記録する。
 対応差の対称性とペア間の独立性は利用者が確認する。
+
+## Holm 多重比較補正
+
+`holm.holm_adjustment` は同じ仮説族の名前付き p 値を受け取り、Holm の逐次棄却法で
+家族内第1種過誤率を制御する。名前は空白のみでない一意な文字列、p 値は有限の
+0～1、有意水準 `alpha` は 0 より大きく 1 未満とする。既定値は 0.05。
+比較が空の場合は拒否する。各調整 p 値は昇順の順位に応じた倍率とそれまでの最大値から
+求め、1 を上限とする。結果は入力順で返し、調整 p 値が alpha 以下なら棄却する。
+仮説族は解析前に定義し、各検定の p 値が帰無仮説下で妥当であることを確認する。
+検定間の独立性は必要ない。
+
+`PYTHONPATH=python` を設定し、`python -m math_sim.holm_adjustment_cli FAMILY --alpha 0.05`
+に `[["A", 0.01], ["B", 0.04]]` のような JSON 配列を標準入力で渡す。
+検証は `tests/test_holm.py` と `tests/test_holm_adjustment_cli.py` を使用し、
+共通 Python テストランナーからも実行する。
