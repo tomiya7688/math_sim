@@ -470,6 +470,7 @@ class PowerOneTests(unittest.TestCase):
     # }
     def test_reject_invalid(self):
         from fractions import Fraction
+
         from math_sim.learning.rules import remove_power_one
 
         x, c = Expr.symbol("x"), Expr.constant
@@ -537,3 +538,51 @@ class PowerZeroTests(unittest.TestCase):
                 remove_power_zero(Expr.power(x, c(0)), path)
         with self.assertRaises(TypeError):
             remove_power_zero("x")
+
+
+# {
+#   責務: [SubtractedSelfTests: 同一式の減算を検査する],
+#   フィールド: [],
+# }
+class SubtractedSelfTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 条件と指定枝を保持する],
+    #   処理: [1: 負の係数の両順序を検査する], 引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import remove_subtracted_self
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for negative in (Expr.multiply(c(-1), x), Expr.multiply(x, c(-1))):
+            target = Expr.add(Expr.symbol("x"), negative)
+            source = Expr.multiply(target, x)
+            step = remove_subtracted_self(source, (0,))
+            self.assertEqual(step.output_expr, Expr.multiply(c(0), x))
+            self.assertIs(step.output_expr.args[1], x)
+            self.assertEqual(step.expression_path, (0,))
+            self.assertEqual(step.rule_id, "arithmetic.remove_subtracted_self")
+            self.assertEqual(step.verification, VerificationStatus.CONDITIONAL)
+            self.assertTrue(step.conditions)
+
+    # {
+    #   責務: [test_reject_invalid: 異なる式と不正な位置を拒否する],
+    #   処理: [1: 対象構造と位置を検査する], 引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import remove_subtracted_self
+
+        x, y, c = Expr.symbol("x"), Expr.symbol("y"), Expr.constant
+        for source in (
+            x,
+            Expr.add(x, y),
+            Expr.add(x, Expr.multiply(c(-1), y)),
+            Expr.add(x, Expr.multiply(c(2), x)),
+            Expr.add(x, x, Expr.multiply(c(-1), x)),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                remove_subtracted_self(source)
+        for path in ((-1,), (True,), (2,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                remove_subtracted_self(Expr.add(x, x), path)
+        with self.assertRaises(TypeError):
+            remove_subtracted_self("x")
