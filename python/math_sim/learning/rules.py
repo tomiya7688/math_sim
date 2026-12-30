@@ -345,7 +345,6 @@ def extract_reciprocal_sign(
     )
 
 
-
 # {
 #   責務: [remove_double_reciprocal: 指定位置の二重逆数を除く],
 #   処理: [1: 二つの逆数を確認する, 2: 元の因子を戻して祖先を再構築する],
@@ -388,5 +387,53 @@ def remove_double_reciprocal(
         ("逆数の対象因子が非ゼロ",),
         "二重の逆数を除く",
         verification=VerificationStatus.CONDITIONAL,
+        expression_path=path,
+    )
+
+
+# {
+#   責務: [remove_subtracted_zero: 指定位置の明示的なゼロ減算を除く],
+#   処理: [1: 加算と負のゼロの積を確認する, 2: 他の枝を保持してステップを記録する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置または対象構造],
+# }
+def remove_subtracted_zero(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Remove an explicit subtraction of zero from a binary sum."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.ADD or len(node.args) != 2:
+        raise ValueError("target must be a binary sum")
+    left, right = node.args
+    if right.kind is not ExprKind.MULTIPLY or len(right.args) != 2:
+        raise ValueError("target must have an explicit negative zero term")
+    a, b = right.args
+    if not (
+        a.kind is ExprKind.CONSTANT
+        and b.kind is ExprKind.CONSTANT
+        and ((a.value == -1 and b.value == 0) or (a.value == 0 and b.value == -1))
+    ):
+        raise ValueError("target must have an explicit negative zero term")
+    result = left
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.remove_subtracted_zero",
+        expression,
+        result,
+        (),
+        "ゼロを引く操作を除く",
         expression_path=path,
     )
