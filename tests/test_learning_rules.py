@@ -638,3 +638,57 @@ class MultipliedZeroTests(unittest.TestCase):
                 remove_multiplied_zero(Expr.multiply(c(0), x), path)
         with self.assertRaises(TypeError):
             remove_multiplied_zero("x")
+
+
+# {
+#   責務: [ReciprocalProductTests: 因子と逆数の条件付き簡約を検査する],
+#   フィールド: [],
+# }
+class ReciprocalProductTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 両順序と指定位置を検査する],
+    #   処理: [1: 素因子が累乗の場合も構造を保持する], 引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import cancel_reciprocal_product
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for factor in (x, Expr.power(x, c(2))):
+            reciprocal = Expr.power(factor, c(-1))
+            for target in (
+                Expr.multiply(factor, reciprocal),
+                Expr.multiply(reciprocal, factor),
+            ):
+                source = Expr.add(target, x)
+                step = cancel_reciprocal_product(source, (0,))
+                self.assertEqual(step.output_expr, Expr.add(c(1), x))
+                self.assertIs(step.output_expr.args[1], x)
+                self.assertIs(step.input_expr, source)
+                self.assertEqual(step.expression_path, (0,))
+                self.assertEqual(step.rule_id, "arithmetic.cancel_reciprocal_product")
+                self.assertEqual(step.verification, VerificationStatus.CONDITIONAL)
+                self.assertTrue(step.conditions)
+
+    # {
+    #   責務: [test_reject_invalid: 不正な積と位置を拒否する],
+    #   処理: [1: 零底と異なる因子を検査する], 引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import cancel_reciprocal_product
+
+        x, y, c = Expr.symbol("x"), Expr.symbol("y"), Expr.constant
+        for source in (
+            x,
+            Expr.add(x, Expr.power(x, c(-1))),
+            Expr.multiply(c(0), Expr.power(c(0), c(-1))),
+            Expr.multiply(x, Expr.power(y, c(-1))),
+            Expr.multiply(x, Expr.power(x, c(1))),
+            Expr.multiply(x, Expr.power(x, c(-1)), x),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                cancel_reciprocal_product(source)
+        for path in ((-1,), (True,), (2,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                cancel_reciprocal_product(Expr.multiply(x, Expr.power(x, c(-1))), path)
+        with self.assertRaises(TypeError):
+            cancel_reciprocal_product("x")
