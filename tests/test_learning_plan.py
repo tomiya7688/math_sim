@@ -78,6 +78,44 @@ class LearningPlanTests(unittest.TestCase):
                 source, (RuleRequest("arithmetic.remove_subtracted_zero", (1,)),)
             )
 
+    def test_power_one_and_one_base_plans(self):
+        c = Expr.constant
+        x = Expr.symbol("x")
+        source = Expr.add(Expr.power(x, c(1)), Expr.power(c(1), x))
+        trace = execute_plan(
+            source,
+            (
+                RuleRequest("arithmetic.remove_power_one", (0,)),
+                RuleRequest("arithmetic.remove_one_base_power", (1,)),
+            ),
+        )
+        self.assertEqual(trace.steps[0].output_expr, Expr.add(x, Expr.power(c(1), x)))
+        self.assertEqual(trace.steps[1].input_expr, trace.steps[0].output_expr)
+        self.assertEqual(trace.steps[1].output_expr, Expr.add(x, c(1)))
+        self.assertEqual(trace.steps[1].expression_path, (1,))
+        self.assertEqual(trace.steps[1].verification, VerificationStatus.CONDITIONAL)
+        self.assertTrue(trace.steps[1].conditions)
+
+    def test_power_one_plans_reject_wrong_targets(self):
+        c = Expr.constant
+        x = Expr.symbol("x")
+        for invalid, rule in (
+            (Expr.power(x, c(2)), "arithmetic.remove_power_one"),
+            (Expr.power(x, c(1)), "arithmetic.remove_one_base_power"),
+            (Expr.power(c(1), x), "arithmetic.remove_power_one"),
+            (Expr.multiply(c(1), x), "arithmetic.remove_one_base_power"),
+        ):
+            with (
+                self.subTest(invalid=invalid, rule=rule),
+                self.assertRaises(ValueError),
+            ):
+                execute_plan(invalid, (RuleRequest(rule),))
+        with self.assertRaises(ValueError):
+            execute_plan(
+                Expr.power(c(1), x),
+                (RuleRequest("arithmetic.remove_one_base_power", (2,)),),
+            )
+
     def test_invalid_requests_and_rule_errors(self):
         source = Expr.power(Expr.constant(2), Expr.constant(Fraction(1, 2)))
         with self.assertRaises(ValueError):
