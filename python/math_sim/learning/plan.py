@@ -1,0 +1,76 @@
+"""Execute an explicit sequence of supported calculation rules."""
+
+from dataclasses import dataclass
+
+from .expression import Expr, ExpressionContext
+from .rules import fold_constants, fold_exact_rational_power, fold_integer_power
+from .trace import CalculationTrace
+
+
+_RULES = {
+    "arithmetic.add_constants": fold_constants,
+    "arithmetic.multiply_constants": fold_constants,
+    "arithmetic.fold_integer_power": fold_integer_power,
+    "arithmetic.fold_exact_rational_power": fold_exact_rational_power,
+}
+_MAX_STEPS = 64
+
+
+# {
+#   責務: [RuleRequest: 適用する規則と位置を保持する],
+#   フィールド: [rule_id: 規則識別子, path: 現在の式内の位置]
+# }
+@dataclass(frozen=True)
+class RuleRequest:
+    """Identify a supported rule and its path in the current expression."""
+
+    rule_id: str
+    path: tuple[int, ...] = ()
+
+    # {
+    #   責務: [__post_init__: 規則と位置の形式を検査する],
+    #   処理: [1: 規則 ID を確認する, 2: 位置の添字を確認する],
+    #   引数: [],
+    #   戻り値: [],
+    #   エラー: [不正な規則または位置]
+    # }
+    def __post_init__(self) -> None:
+        if not isinstance(self.rule_id, str) or self.rule_id not in _RULES:
+            raise ValueError("unsupported rule_id")
+        if not isinstance(self.path, tuple) or not all(
+            type(index) is int and index >= 0 for index in self.path
+        ):
+            raise ValueError("path must contain nonnegative integer indices")
+
+
+# {
+#   責務: [execute_plan: 指定された規則を順番に適用してトレースを作る],
+#   処理: [1: 入力を検査する, 2: 更新後の式へ規則を適用する, 3: 連続したステップを返す],
+#   引数: [expression: 初期式, requests: 規則と位置の列, context: 式の解釈条件],
+#   戻り値: [トレース], エラー: [未対応の規則または適用できない位置]
+# }
+def execute_plan(
+    expression: Expr,
+    requests: tuple[RuleRequest, ...],
+    context: ExpressionContext | None = None,
+) -> CalculationTrace:
+    """Apply requested rules in order, using each preceding step's output."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(requests, tuple) or not all(
+        isinstance(request, RuleRequest) for request in requests
+    ):
+        raise TypeError("requests must be a tuple of RuleRequest objects")
+    if not 1 <= len(requests) <= _MAX_STEPS:
+        raise ValueError("a plan must contain between 1 and 64 requests")
+    if context is not None and not isinstance(context, ExpressionContext):
+        raise TypeError("context must be an ExpressionContext or None")
+    steps = []
+    current = expression
+    for request in requests:
+        step = _RULES[request.rule_id](current, request.path)
+        if step.rule_id != request.rule_id:
+            raise ValueError("requested rule does not match the target operation")
+        steps.append(step)
+        current = step.output_expr
+    return CalculationTrace(tuple(steps), context)
