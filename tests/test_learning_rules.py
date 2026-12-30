@@ -586,3 +586,55 @@ class SubtractedSelfTests(unittest.TestCase):
                 remove_subtracted_self(Expr.add(x, x), path)
         with self.assertRaises(TypeError):
             remove_subtracted_self("x")
+
+
+# {
+#   責務: [MultipliedZeroTests: ゼロとの積の条件付き簡約を検査する],
+#   フィールド: [],
+# }
+class MultipliedZeroTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 定義域の条件と指定枝を保持する],
+    #   処理: [1: ゼロ因子の両順序と未定義になり得る因子を検査する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import remove_multiplied_zero
+
+        x, c = Expr.symbol("x"), Expr.constant
+        factor = Expr.power(x, c(-1))
+        for target in (Expr.multiply(c(0), factor), Expr.multiply(factor, c(0))):
+            with self.subTest(target=target):
+                source = Expr.add(target, factor)
+                step = remove_multiplied_zero(source, (0,))
+                self.assertEqual(step.output_expr, Expr.add(c(0), factor))
+                self.assertIs(step.output_expr.args[1], factor)
+                self.assertIs(step.input_expr, source)
+                self.assertEqual(step.expression_path, (0,))
+                self.assertEqual(step.rule_id, "arithmetic.remove_multiplied_zero")
+                self.assertEqual(step.verification, VerificationStatus.CONDITIONAL)
+                self.assertTrue(step.conditions)
+
+    # {
+    #   責務: [test_reject_invalid: 対象外の積と位置を拒否する],
+    #   処理: [1: 構造と引数の制約を検査する], 引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import remove_multiplied_zero
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for source in (
+            x,
+            Expr.add(c(0), x),
+            Expr.multiply(x, x),
+            Expr.multiply(c(0), c(0)),
+            Expr.multiply(c(0), x, x),
+            Expr.multiply(c(1), x),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                remove_multiplied_zero(source)
+        for path in ((-1,), (True,), (2,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                remove_multiplied_zero(Expr.multiply(c(0), x), path)
+        with self.assertRaises(TypeError):
+            remove_multiplied_zero("x")
