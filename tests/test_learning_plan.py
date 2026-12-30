@@ -96,6 +96,29 @@ class LearningPlanTests(unittest.TestCase):
         self.assertEqual(trace.steps[1].verification, VerificationStatus.CONDITIONAL)
         self.assertTrue(trace.steps[1].conditions)
 
+    def test_one_base_retains_undefined_exponent_condition(self):
+        c = Expr.constant
+        exponent = Expr.power(c(0), c(-1))
+        trace = execute_plan(
+            Expr.power(c(1), exponent),
+            (RuleRequest("arithmetic.remove_one_base_power"),),
+        )
+        self.assertEqual(trace.steps[0].output_expr, c(1))
+        self.assertEqual(trace.steps[0].verification, VerificationStatus.CONDITIONAL)
+        self.assertTrue(trace.steps[0].conditions)
+
+    def test_later_request_rejects_path_removed_by_prior_step(self):
+        c = Expr.constant
+        source = Expr.add(Expr.power(Expr.symbol("x"), c(1)), c(2))
+        with self.assertRaises(ValueError):
+            execute_plan(
+                source,
+                (
+                    RuleRequest("arithmetic.remove_power_one", (0,)),
+                    RuleRequest("arithmetic.remove_one_base_power", (0, 0)),
+                ),
+            )
+
     def test_power_one_plans_reject_wrong_targets(self):
         c = Expr.constant
         x = Expr.symbol("x")
