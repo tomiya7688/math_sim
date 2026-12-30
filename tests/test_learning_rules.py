@@ -172,3 +172,52 @@ class MultiplicativeCollectionTests(unittest.TestCase):
                 collect_multiplicative_constants(x, path)
         with self.assertRaises(TypeError):
             collect_multiplicative_constants("x")
+
+
+# {
+#   責務: [ReciprocalTests: 定数の逆数の厳密性と適用条件を検証する],
+#   フィールド: [],
+# }
+class ReciprocalTests(unittest.TestCase):
+    # {
+    #   責務: [test_exact_reciprocal: 有理数の逆数と指定枝を確認する],
+    #   処理: [1: 共有枝の片側を変形して記録を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_exact_reciprocal(self):
+        from math_sim.learning.rules import fold_reciprocal
+
+        shared = Expr.power(Expr.constant(Fraction(-2, 3)), Expr.constant(-1))
+        source = Expr.add(shared, shared)
+        step = fold_reciprocal(source, (0,))
+        self.assertEqual(step.output_expr.args[0], Expr.constant(Fraction(-3, 2)))
+        self.assertIs(step.output_expr.args[1], shared)
+        self.assertEqual(step.rule_id, "arithmetic.fold_reciprocal")
+        self.assertEqual(step.expression_path, (0,))
+        self.assertEqual(step.verification, VerificationStatus.UNVERIFIED)
+        CalculationTrace((step, fold_reciprocal(step.output_expr, (1,))))
+
+    # {
+    #   責務: [test_invalid_reciprocal: ゼロと対象外の式を拒否する],
+    #   処理: [1: 不正な底と指数と位置を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_invalid_reciprocal(self):
+        from math_sim.learning.rules import fold_reciprocal
+
+        c = Expr.constant
+        x = Expr.symbol("x")
+        for source in (
+            x,
+            Expr.power(c(0), c(-1)),
+            Expr.power(x, c(-1)),
+            Expr.power(c(2), x),
+            Expr.power(c(2), c(1)),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                fold_reciprocal(source)
+        for path in ((-1,), (True,), (9,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                fold_reciprocal(x, path)
+        with self.assertRaises(TypeError):
+            fold_reciprocal("x")
