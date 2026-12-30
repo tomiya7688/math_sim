@@ -276,7 +276,6 @@ class ReciprocalSignTests(unittest.TestCase):
             extract_reciprocal_sign("x")
 
 
-
 # {
 #   責務: [DoubleReciprocalTests: 二重逆数の適用と拒否を検査する],
 #   フィールド: [],
@@ -305,7 +304,9 @@ class DoubleReciprocalTests(unittest.TestCase):
         CalculationTrace((step, final))
         self.assertEqual(final.output_expr, Expr.add(x, x))
         root = Expr.power(Expr.power(Expr.constant(Fraction(2, 3)), minus), minus)
-        self.assertEqual(remove_double_reciprocal(root).output_expr, Expr.constant(Fraction(2, 3)))
+        self.assertEqual(
+            remove_double_reciprocal(root).output_expr, Expr.constant(Fraction(2, 3))
+        )
         deep = Expr.multiply(Expr.add(double, x), x)
         nested = remove_double_reciprocal(deep, (0, 0))
         self.assertEqual(nested.output_expr, Expr.multiply(Expr.add(x, x), x))
@@ -334,3 +335,54 @@ class DoubleReciprocalTests(unittest.TestCase):
                 remove_double_reciprocal(x, path)
         with self.assertRaises(TypeError):
             remove_double_reciprocal("x")
+
+
+# {
+#   責務: [SubtractedZeroTests: 明示的なゼロ減算の簡約を検査する],
+#   フィールド: [],
+# }
+class SubtractedZeroTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 積の順序と指定枝の保持を確認する],
+    #   処理: [1: 両方の積順で変形と記録を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import remove_subtracted_zero
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for a, b in ((c(-1), c(0)), (c(0), c(-1))):
+            term = Expr.add(x, Expr.multiply(a, b))
+            source = Expr.multiply(term, term)
+            step = remove_subtracted_zero(source, (0,))
+            self.assertEqual(step.output_expr, Expr.multiply(x, term))
+            self.assertIs(step.output_expr.args[1], term)
+            self.assertEqual(step.expression_path, (0,))
+            self.assertEqual(step.rule_id, "arithmetic.remove_subtracted_zero")
+            self.assertEqual(step.conditions, ())
+            self.assertEqual(step.verification, VerificationStatus.UNVERIFIED)
+
+    # {
+    #   責務: [test_reject_invalid: 対象外の式と位置を拒否する],
+    #   処理: [1: 非ゼロと不正な構造を検査する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import remove_subtracted_zero
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for source in (
+            x,
+            Expr.add(x, c(0)),
+            Expr.add(x, Expr.multiply(c(-1), c(1))),
+            Expr.add(x, Expr.multiply(x, c(0))),
+            Expr.add(x, Expr.multiply(c(-1), c(0), c(1))),
+            Expr.add(Expr.multiply(c(-1), c(0)), x),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                remove_subtracted_zero(source)
+        for path in ((-1,), (True,), (9,), [0], (0,)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                remove_subtracted_zero(x, path)
+        with self.assertRaises(TypeError):
+            remove_subtracted_zero("x")
