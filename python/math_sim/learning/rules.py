@@ -343,3 +343,50 @@ def extract_reciprocal_sign(
         verification=VerificationStatus.CONDITIONAL,
         expression_path=path,
     )
+
+
+
+# {
+#   責務: [remove_double_reciprocal: 指定位置の二重逆数を除く],
+#   処理: [1: 二つの逆数を確認する, 2: 元の因子を戻して祖先を再構築する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置または対象演算],
+# }
+def remove_double_reciprocal(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Cancel two explicit reciprocal powers under a nonzero condition."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    for _ in range(2):
+        if node.kind is not ExprKind.POWER:
+            raise ValueError("target must contain two reciprocal powers")
+        base, exponent = node.args
+        if exponent.kind is not ExprKind.CONSTANT or exponent.value != -1:
+            raise ValueError("target must contain two reciprocal powers")
+        node = base
+    if node.kind is ExprKind.CONSTANT and node.value == 0:
+        raise ValueError("reciprocal factor must be nonzero")
+    result = node
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.remove_double_reciprocal",
+        expression,
+        result,
+        ("逆数の対象因子が非ゼロ",),
+        "二重の逆数を除く",
+        verification=VerificationStatus.CONDITIONAL,
+        expression_path=path,
+    )
