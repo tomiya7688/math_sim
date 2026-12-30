@@ -44,6 +44,16 @@ class ExactRationalPowerTests(unittest.TestCase):
         )
         self.assertIs(step.output_expr.args[0], sibling)
 
+    def test_denominator_64_boundary(self):
+        exponent = Expr.constant(Fraction(1, 64))
+        source = Expr.power(Expr.constant(2**64), exponent)
+        self.assertEqual(
+            fold_exact_rational_power(source).output_expr, Expr.constant(2)
+        )
+        source = Expr.power(Expr.constant(2 ** (4096 * 64)), exponent)
+        with self.assertRaises(ValueError):
+            fold_exact_rational_power(source)
+
     def test_result_size_boundary(self):
         source = Expr.power(Expr.constant(2**8190), Expr.constant(Fraction(1, 2)))
         self.assertEqual(

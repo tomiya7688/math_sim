@@ -899,7 +899,8 @@ def fold_exact_rational_power(
     q = degree.denominator
     roots = []
     for part in (abs(value.numerator), value.denominator):
-        if part.bit_length() > 4096 * q + 1:
+        # An exact root raised to the numerator must fit the result limit.
+        if (part.bit_length() - 1) * abs(degree.numerator) >= 4096 * q:
             raise ValueError("power result exceeds 4096 bits")
         if part < 2:
             root = part
