@@ -4,7 +4,7 @@ import unittest
 from fractions import Fraction
 
 from math_sim.learning.expression import Expr
-from math_sim.learning.rules import fold_constants
+from math_sim.learning.rules import fold_constants, remove_double_negation
 from math_sim.learning.trace import CalculationTrace, VerificationStatus
 
 
@@ -83,3 +83,34 @@ class LocalConstantFoldTests(unittest.TestCase):
             fold_constants(Expr.power(Expr.constant(2), Expr.constant(3)))
         with self.assertRaises(TypeError):
             fold_constants("x")
+
+
+class DoubleNegationTests(unittest.TestCase):
+    def test_nested_and_reordered_factors(self):
+        x = Expr.symbol("x")
+        minus = Expr.constant(-1)
+        for inner in (Expr.multiply(minus, x), Expr.multiply(x, minus)):
+            for double in (Expr.multiply(minus, inner), Expr.multiply(inner, minus)):
+                source = Expr.add(Expr.constant(3), double)
+                step = remove_double_negation(source, (1,))
+                self.assertEqual(step.output_expr, Expr.add(Expr.constant(3), x))
+                self.assertEqual(step.expression_path, (1,))
+                self.assertEqual(step.rule_id, "arithmetic.remove_double_negation")
+                self.assertIs(step.input_expr, source)
+
+    def test_invalid_targets_and_paths(self):
+        x = Expr.symbol("x")
+        minus = Expr.constant(-1)
+        for source in (
+            x,
+            Expr.multiply(minus, x),
+            Expr.multiply(minus, Expr.multiply(minus, x, x)),
+            Expr.add(minus, Expr.multiply(minus, x)),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                remove_double_negation(source)
+        for path in ((-1,), (True,), (9,), [0]):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                remove_double_negation(x, path)
+        with self.assertRaises(TypeError):
+            remove_double_negation("x")
