@@ -711,3 +711,45 @@ def cancel_reciprocal_product(
         verification=VerificationStatus.CONDITIONAL,
         expression_path=path,
     )
+
+
+# {
+#   責務: [remove_one_base_power: 明示的な底 1 の累乗を簡約する],
+#   処理: [1: 底を確認する, 2: 指数の定義条件と変形を記録する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置または対象構造],
+# }
+def remove_one_base_power(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Replace a power of explicit one when its exponent is defined."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.POWER:
+        raise ValueError("target must be a power")
+    base = node.args[0]
+    if base.kind is not ExprKind.CONSTANT or base.value != 1:
+        raise ValueError("target must have an explicit base of one")
+    result = Expr.constant(1)
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.remove_one_base_power",
+        expression,
+        result,
+        ("指数が定義されている",),
+        "定義された指数に対する底 1 の累乗を 1 にする",
+        verification=VerificationStatus.CONDITIONAL,
+        expression_path=path,
+    )
