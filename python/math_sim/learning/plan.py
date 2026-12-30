@@ -10,6 +10,7 @@ from .rules import (
     remove_added_zero,
     remove_one_base_power,
     remove_power_one,
+    remove_subtracted_self,
     remove_subtracted_zero,
 )
 from .trace import CalculationTrace
@@ -18,6 +19,7 @@ _RULES = {
     "arithmetic.remove_added_zero": remove_added_zero,
     "arithmetic.remove_one_base_power": remove_one_base_power,
     "arithmetic.remove_power_one": remove_power_one,
+    "arithmetic.remove_subtracted_self": remove_subtracted_self,
     "arithmetic.remove_subtracted_zero": remove_subtracted_zero,
     "arithmetic.add_constants": fold_constants,
     "arithmetic.multiply_constants": fold_constants,

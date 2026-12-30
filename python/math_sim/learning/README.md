@@ -96,9 +96,12 @@ rules.py は定数演算からステップを生成する。
 
 許可する規則 ID は `arithmetic.add_constants`、`arithmetic.multiply_constants`、
 `arithmetic.fold_integer_power`、`arithmetic.fold_exact_rational_power`、`arithmetic.remove_added_zero`、`arithmetic.remove_subtracted_zero`、
-`arithmetic.remove_power_one`、`arithmetic.remove_one_base_power`。
+`arithmetic.remove_power_one`、`arithmetic.remove_one_base_power`、`arithmetic.remove_subtracted_self`。
 `arithmetic.remove_power_one` は明示的な指数 1 を除去して底を保持する。
 `arithmetic.remove_one_base_power` は明示的な底 1 を 1 に簡約し、指数が定義されていることを条件として記録する。
+`arithmetic.remove_subtracted_self` は二項和 `x + (-1 * x)` を 0 に簡約する。
+積の -1 は左右どちらでもよい。左右の対象式は構造が一致する必要があり、
+対象式が定義されていることを条件付きステップに記録する。
 規則と対象演算が一致しない場合、不正な位置、未対応の ID や要求数はエラーとなる。
 コンテキストはトレースに保持し、各ステップの条件と検証状態を引き継ぐ。
 文字列の解析や等価性の自動証明は行わない。
