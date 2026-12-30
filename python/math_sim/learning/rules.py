@@ -4,7 +4,7 @@ from fractions import Fraction
 from math import prod
 
 from .expression import Expr, ExprKind
-from .trace import CalculationStep
+from .trace import CalculationStep, VerificationStatus
 
 
 # {
@@ -340,5 +340,6 @@ def extract_reciprocal_sign(
         result,
         ("逆数の対象因子が非ゼロ",),
         "逆数の底の負号を積の外へ移す",
+        verification=VerificationStatus.CONDITIONAL,
         expression_path=path,
     )

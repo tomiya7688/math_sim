@@ -247,8 +247,8 @@ class ReciprocalSignTests(unittest.TestCase):
             self.assertIs(step.output_expr.args[1], reciprocal)
             self.assertEqual(step.expression_path, (0,))
             self.assertEqual(step.rule_id, "arithmetic.extract_reciprocal_sign")
-            self.assertTrue(step.conditions)
-            self.assertEqual(step.verification, VerificationStatus.UNVERIFIED)
+            self.assertEqual(step.conditions, ("逆数の対象因子が非ゼロ",))
+            self.assertEqual(step.verification, VerificationStatus.CONDITIONAL)
             CalculationTrace((step, extract_reciprocal_sign(step.output_expr, (1,))))
 
     # {
