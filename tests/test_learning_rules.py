@@ -221,3 +221,56 @@ class ReciprocalTests(unittest.TestCase):
                 fold_reciprocal(x, path)
         with self.assertRaises(TypeError):
             fold_reciprocal("x")
+
+
+# {
+#   責務: [ReciprocalSignTests: 逆数の負号移動と適用条件を検査する],
+#   フィールド: [],
+# }
+class ReciprocalSignTests(unittest.TestCase):
+    # {
+    #   責務: [test_sign_positions: 両方の因子位置とトレースを確認する],
+    #   処理: [1: 指定枝を変形して他枝を比較する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_sign_positions(self):
+        from math_sim.learning.rules import extract_reciprocal_sign
+
+        x, minus = Expr.symbol("x"), Expr.constant(-1)
+        for product in (Expr.multiply(minus, x), Expr.multiply(x, minus)):
+            reciprocal = Expr.power(product, minus)
+            source = Expr.add(reciprocal, reciprocal)
+            step = extract_reciprocal_sign(source, (0,))
+            self.assertEqual(
+                step.output_expr.args[0], Expr.multiply(minus, Expr.power(x, minus))
+            )
+            self.assertIs(step.output_expr.args[1], reciprocal)
+            self.assertEqual(step.expression_path, (0,))
+            self.assertEqual(step.rule_id, "arithmetic.extract_reciprocal_sign")
+            self.assertTrue(step.conditions)
+            self.assertEqual(step.verification, VerificationStatus.UNVERIFIED)
+            CalculationTrace((step, extract_reciprocal_sign(step.output_expr, (1,))))
+
+    # {
+    #   責務: [test_reject_invalid: 対象外の式と位置を拒否する],
+    #   処理: [1: 指数と因子と位置の制約を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import extract_reciprocal_sign
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for source in (
+            x,
+            Expr.power(Expr.multiply(c(-1), x), c(2)),
+            Expr.power(Expr.multiply(c(-1), x, x), c(-1)),
+            Expr.power(Expr.multiply(c(2), x), c(-1)),
+            Expr.power(Expr.multiply(c(-1), c(0)), c(-1)),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                extract_reciprocal_sign(source)
+        for path in ((-1,), (True,), (9,), [0], (0,)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                extract_reciprocal_sign(x, path)
+        with self.assertRaises(TypeError):
+            extract_reciprocal_sign("x")
