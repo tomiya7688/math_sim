@@ -435,3 +435,56 @@ class AddedZeroTests(unittest.TestCase):
                 remove_added_zero(x, path)
         with self.assertRaises(TypeError):
             remove_added_zero("x")
+
+
+# {
+#   責務: [PowerOneTests: 指数1の累乗の簡約を検査する],
+#   フィールド: [],
+# }
+class PowerOneTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 底と指定枝の保持を確認する],
+    #   処理: [1: ゼロと負数と記号の底を検査する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import remove_power_one
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for base in (x, c(0), c(-2), Expr.add(x, c(3))):
+            term = Expr.power(base, c(1))
+            source = Expr.multiply(term, term)
+            step = remove_power_one(source, (0,))
+            self.assertEqual(step.output_expr, Expr.multiply(base, term))
+            self.assertIs(step.output_expr.args[1], term)
+            self.assertEqual(step.expression_path, (0,))
+            self.assertEqual(step.rule_id, "arithmetic.remove_power_one")
+            self.assertEqual(step.conditions, ())
+            self.assertEqual(step.verification, VerificationStatus.UNVERIFIED)
+        self.assertEqual(remove_power_one(Expr.power(x, c(1))).output_expr, x)
+
+    # {
+    #   責務: [test_reject_invalid: 指数と位置の不一致を拒否する],
+    #   処理: [1: 対象外の式と位置を検査する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from fractions import Fraction
+        from math_sim.learning.rules import remove_power_one
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for source in (
+            x,
+            Expr.power(x, c(0)),
+            Expr.power(x, c(-1)),
+            Expr.power(x, c(Fraction(1, 2))),
+            Expr.power(x, x),
+            Expr.power(x, Expr.add(c(0), c(1))),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                remove_power_one(source)
+        for path in ((-1,), (True,), (9,), [0], (0,)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                remove_power_one(x, path)
+        with self.assertRaises(TypeError):
+            remove_power_one("x")
