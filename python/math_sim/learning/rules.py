@@ -611,3 +611,47 @@ def remove_subtracted_self(
         verification=VerificationStatus.CONDITIONAL,
         expression_path=path,
     )
+
+
+# {
+#   責務: [remove_multiplied_zero: 明示的なゼロ因子を含む乗算を簡約する],
+#   処理: [1: 二項積とゼロ因子を確認する, 2: 定義条件を記録して祖先を再構築する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置または対象構造],
+# }
+def remove_multiplied_zero(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Remove an explicit zero factor when the other factor is defined."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.MULTIPLY or len(node.args) != 2:
+        raise ValueError("target must be a binary product")
+    zero_count = sum(
+        arg.kind is ExprKind.CONSTANT and arg.value == 0 for arg in node.args
+    )
+    if zero_count != 1:
+        raise ValueError("target must contain exactly one explicit zero factor")
+    result = Expr.constant(0)
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.remove_multiplied_zero",
+        expression,
+        result,
+        ("他の因子の式が定義されている",),
+        "定義された因子とゼロの積を 0 にする",
+        verification=VerificationStatus.CONDITIONAL,
+        expression_path=path,
+    )
