@@ -386,3 +386,52 @@ class SubtractedZeroTests(unittest.TestCase):
                 remove_subtracted_zero(x, path)
         with self.assertRaises(TypeError):
             remove_subtracted_zero("x")
+
+
+# {
+#   責務: [AddedZeroTests: 明示的なゼロ加算の簡約を検査する],
+#   フィールド: [],
+# }
+class AddedZeroTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 両側のゼロと指定枝の保持を確認する],
+    #   処理: [1: 左右のゼロを変形して記録を比較する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import remove_added_zero
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for term in (Expr.add(x, c(0)), Expr.add(c(0), x)):
+            source = Expr.multiply(term, term)
+            step = remove_added_zero(source, (0,))
+            self.assertEqual(step.output_expr, Expr.multiply(x, term))
+            self.assertIs(step.output_expr.args[1], term)
+            self.assertEqual(step.expression_path, (0,))
+            self.assertEqual(step.rule_id, "arithmetic.remove_added_zero")
+            self.assertEqual(step.conditions, ())
+            self.assertEqual(step.verification, VerificationStatus.UNVERIFIED)
+        self.assertEqual(remove_added_zero(Expr.add(c(0), c(0))).output_expr, c(0))
+
+    # {
+    #   責務: [test_reject_invalid: 対象外の構造と位置を拒否する],
+    #   処理: [1: 不正な入力を検査する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import remove_added_zero
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for source in (
+            x,
+            Expr.add(x, c(1)),
+            Expr.add(x, x, c(0)),
+            Expr.multiply(x, c(0)),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                remove_added_zero(source)
+        for path in ((-1,), (True,), (9,), [0], (0,)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                remove_added_zero(x, path)
+        with self.assertRaises(TypeError):
+            remove_added_zero("x")
