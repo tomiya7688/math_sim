@@ -63,4 +63,4 @@ math_sim.statistics.proportion_interval.proportion_interval(successes, trials, c
 
 Holm 補正の GUI・CLI は `DataHolmAdjustmentCommand` を使用する。明示的な履歴取得には `application/holm_history.py` を使用し、永続化は呼出側が管理する。
 
-符号順位検定の GUI は Signed-Rank Test から実行する。対応列の第1列から第2列を引き、欠損ペアを除外する。独立性と差の対称性を確認する。履歴は `application/signed_rank_history.py` の `SignedRankHistoryCommand` に保存関数を渡して取得する。GUI の Include history in result は既定で無効で、履歴を結果に表示し、画面からファイルへ保存しない。検証は `tests/test_signed_rank_page.py` と共通 Python テストランナーを使う。
+符号順位検定の GUI は Signed-Rank Test から実行する。対応列の第1列から第2列を引き、欠損ペアを除外する。独立性と差の対称性を確認する。履歴は `application/signed_rank_history.py` の `SignedRankHistoryCommand` に保存関数を渡して取得する。GUI の Include history in result は既定で無効で、履歴を結果に表示し、画面からファイルへ保存しない。JSON CLI は `python -m math_sim.signed_rank_test_cli <dataset_id> <first> <second>` を使い、標準入力に列配列の JSON オブジェクトを渡す。 `--alternative`、`--alpha`、`--include-history` を指定できる。履歴は指定時だけ結果に含める。検証は `tests/test_signed_rank_page.py`、`tests/test_signed_rank_test_cli.py`、`tests/test_signed_rank_acceptance.py` と共通 Python テストランナーを使う。
