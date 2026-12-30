@@ -95,7 +95,7 @@ rules.py は定数演算からステップを生成する。
 各要求は直前の変形後の式に適用する。空の `path` は根を表し、各添字は子の位置を表す。
 
 許可する規則 ID は `arithmetic.add_constants`、`arithmetic.multiply_constants`、
-`arithmetic.fold_integer_power`、`arithmetic.fold_exact_rational_power`。
+`arithmetic.fold_integer_power`、`arithmetic.fold_exact_rational_power`, `arithmetic.remove_added_zero`, `arithmetic.remove_subtracted_zero`。
 規則と対象演算が一致しない場合、不正な位置、未対応の ID や要求数はエラーとなる。
 コンテキストはトレースに保持し、各ステップの条件と検証状態を引き継ぐ。
 文字列の解析や等価性の自動証明は行わない。
