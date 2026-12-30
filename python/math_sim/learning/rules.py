@@ -4,7 +4,7 @@ from fractions import Fraction
 from math import prod
 
 from .expression import Expr, ExprKind
-from .trace import CalculationStep
+from .trace import CalculationStep, VerificationStatus
 
 
 # {
@@ -285,5 +285,61 @@ def fold_reciprocal(expression: Expr, path: tuple[int, ...] = ()) -> Calculation
         result,
         (),
         "非ゼロの定数の逆数を計算する",
+        expression_path=path,
+    )
+
+
+# {
+#   責務: [extract_reciprocal_sign: 逆数の底にある明示的な負号を外へ移す],
+#   処理: [1: 二項積と指数を確認する, 2: 指定位置を再構築する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置または対象演算],
+# }
+def extract_reciprocal_sign(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Move an explicit minus one outside a reciprocal at one location."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.POWER:
+        raise ValueError("target must be a reciprocal")
+    base, exponent = node.args
+    if (
+        exponent.kind is not ExprKind.CONSTANT
+        or exponent.value != -1
+        or base.kind is not ExprKind.MULTIPLY
+        or len(base.args) != 2
+    ):
+        raise ValueError("target must be a binary product raised to minus one")
+    left, right = base.args
+    if left.kind is ExprKind.CONSTANT and left.value == -1:
+        factor = right
+    elif right.kind is ExprKind.CONSTANT and right.value == -1:
+        factor = left
+    else:
+        raise ValueError("target must contain an explicit minus one factor")
+    if factor.kind is ExprKind.CONSTANT and factor.value == 0:
+        raise ValueError("reciprocal factor must be nonzero")
+    result = Expr.multiply(Expr.constant(-1), Expr.power(factor, exponent))
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.extract_reciprocal_sign",
+        expression,
+        result,
+        ("逆数の対象因子が非ゼロ",),
+        "逆数の底の負号を積の外へ移す",
+        verification=VerificationStatus.CONDITIONAL,
         expression_path=path,
     )
