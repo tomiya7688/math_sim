@@ -97,6 +97,12 @@ rules.py は定数演算からステップを生成する。
 許可する規則 ID は `arithmetic.add_constants`、`arithmetic.multiply_constants`、
 `arithmetic.fold_integer_power`、`arithmetic.fold_exact_rational_power`、`arithmetic.remove_added_zero`、`arithmetic.remove_subtracted_zero`、
 `arithmetic.remove_power_one`、`arithmetic.remove_one_base_power`、`arithmetic.remove_subtracted_self`。
+追加で `arithmetic.collect_additive_constants`、`arithmetic.collect_multiplicative_constants`、
+`arithmetic.remove_double_negation` を許可する。
+`arithmetic.collect_additive_constants` は二項和 `(x+a)+b` の末尾の厳密定数を `a+b` に集約する。
+`arithmetic.collect_multiplicative_constants` は二項積 `(x*a)*b` の末尾の厳密定数を `a*b` に集約する。
+`arithmetic.remove_double_negation` は二項積の明示的な -1 による二重の符号反転を除く。
+各 -1 は左右どちらの因子でもよく、指定位置以外の枝を保持する。
 `arithmetic.remove_power_one` は明示的な指数 1 を除去して底を保持する。
 `arithmetic.remove_one_base_power` は明示的な底 1 を 1 に簡約し、指数が定義されていることを条件として記録する。
 `arithmetic.remove_subtracted_self` は二項和 `x + (-1 * x)` を 0 に簡約する。
