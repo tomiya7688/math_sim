@@ -488,3 +488,52 @@ class PowerOneTests(unittest.TestCase):
                 remove_power_one(x, path)
         with self.assertRaises(TypeError):
             remove_power_one("x")
+
+
+# {
+#   責務: [PowerZeroTests: 指数0の条件付き簡約を検査する],
+#   フィールド: [],
+# }
+class PowerZeroTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 条件と指定枝を保持する],
+    #   処理: [1: 指定位置だけを置換する], 引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import remove_power_zero
+
+        x, c = Expr.symbol("x"), Expr.constant
+        power = Expr.power(x, c(0))
+        source = Expr.add(power, power)
+        step = remove_power_zero(source, (0,))
+        self.assertEqual(step.output_expr, Expr.add(c(1), power))
+        self.assertIs(step.output_expr.args[1], power)
+        self.assertIs(step.input_expr, source)
+        self.assertEqual(step.expression_path, (0,))
+        self.assertEqual(step.rule_id, "arithmetic.remove_power_zero")
+        self.assertEqual(step.verification, VerificationStatus.CONDITIONAL)
+        self.assertTrue(step.conditions)
+        self.assertEqual(remove_power_zero(Expr.power(c(2), c(0))).output_expr, c(1))
+
+    # {
+    #   責務: [test_reject_invalid: ゼロ底と対象外の式を拒否する],
+    #   処理: [1: 式と位置の制約を検査する], 引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import remove_power_zero
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for source in (
+            Expr.power(c(0), c(0)),
+            Expr.power(x, c(1)),
+            Expr.power(x, x),
+            x,
+            Expr.add(x, c(0)),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                remove_power_zero(source)
+        for path in ((-1,), (True,), (2,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                remove_power_zero(Expr.power(x, c(0)), path)
+        with self.assertRaises(TypeError):
+            remove_power_zero("x")

@@ -518,3 +518,45 @@ def remove_power_one(expression: Expr, path: tuple[int, ...] = ()) -> Calculatio
         "指数 1 の累乗を除く",
         expression_path=path,
     )
+
+
+# {
+#   責務: [remove_power_zero: 指定位置の指数0の累乗を除く],
+#   処理: [1: 累乗と指数を確認する, 2: 非ゼロ条件を記録して祖先を再構築する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置または対象構造],
+# }
+def remove_power_zero(expression: Expr, path: tuple[int, ...] = ()) -> CalculationStep:
+    """Remove a power with an explicit exact exponent of zero."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.POWER:
+        raise ValueError("target must be a power")
+    base, exponent = node.args
+    if exponent.kind is not ExprKind.CONSTANT or exponent.value != 0:
+        raise ValueError("target must have an explicit exponent of zero")
+    if base.kind is ExprKind.CONSTANT and base.value == 0:
+        raise ValueError("power base must be nonzero")
+    result = Expr.constant(1)
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.remove_power_zero",
+        expression,
+        result,
+        ("累乗の底が非ゼロ",),
+        "非ゼロの底のゼロ乗を 1 にする",
+        verification=VerificationStatus.CONDITIONAL,
+        expression_path=path,
+    )
