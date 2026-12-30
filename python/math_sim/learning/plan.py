@@ -31,8 +31,8 @@ class RuleRequest:
     #   責務: [__post_init__: 規則と位置の形式を検査する],
     #   処理: [1: 規則 ID を確認する, 2: 位置の添字を確認する],
     #   引数: [],
-#   戻り値: [],
-#   エラー: [不正な規則または位置]
+    #   戻り値: [],
+    #   エラー: [不正な規則または位置]
     # }
     def __post_init__(self) -> None:
         if not isinstance(self.rule_id, str) or self.rule_id not in _RULES:
