@@ -78,6 +78,36 @@ class LearningPlanTests(unittest.TestCase):
                 source, (RuleRequest("arithmetic.remove_subtracted_zero", (1,)),)
             )
 
+    def test_subtracted_self_plan_preserves_definedness(self):
+        c = Expr.constant
+        x = Expr.symbol("x")
+        undefined = Expr.power(c(0), c(-1))
+        for term in (x, undefined):
+            for negative in (Expr.multiply(c(-1), term), Expr.multiply(term, c(-1))):
+                with self.subTest(term=term, negative=negative):
+                    source = Expr.multiply(Expr.add(term, negative), x)
+                    trace = execute_plan(
+                        source,
+                        (RuleRequest("arithmetic.remove_subtracted_self", (0,)),),
+                    )
+                    step = trace.steps[0]
+                    self.assertIs(step.input_expr, source)
+                    self.assertEqual(step.output_expr, Expr.multiply(c(0), x))
+                    self.assertIs(step.output_expr.args[1], x)
+                    self.assertEqual(step.expression_path, (0,))
+                    self.assertEqual(step.verification, VerificationStatus.CONDITIONAL)
+                    self.assertEqual(step.conditions, ("減算対象の式が定義されている",))
+
+    def test_subtracted_self_plan_rejects_invalid_targets_and_paths(self):
+        c = Expr.constant
+        x, y = Expr.symbol("x"), Expr.symbol("y")
+        source = Expr.add(x, Expr.multiply(c(-1), y))
+        for path in ((), (-1,), (True,), (2,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                execute_plan(
+                    source, (RuleRequest("arithmetic.remove_subtracted_self", path),)
+                )
+
     def test_power_one_and_one_base_plans(self):
         c = Expr.constant
         x = Expr.symbol("x")
