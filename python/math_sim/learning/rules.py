@@ -3,7 +3,7 @@
 from fractions import Fraction
 from math import prod
 
-from .expression import Expr, ExprKind
+from .expression import Expr, ExprKind, same_expression
 from .trace import CalculationStep, VerificationStatus
 
 
@@ -557,6 +557,57 @@ def remove_power_zero(expression: Expr, path: tuple[int, ...] = ()) -> Calculati
         result,
         ("累乗の底が非ゼロ",),
         "非ゼロの底のゼロ乗を 1 にする",
+        verification=VerificationStatus.CONDITIONAL,
+        expression_path=path,
+    )
+
+
+# {
+#   責務: [remove_subtracted_self: 同一式の減算を指定位置で除く],
+#   処理: [1: 二項和と負の項を確認する, 2: 同一構造を比較する, 3: 条件を記録する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置または対象構造],
+# }
+def remove_subtracted_self(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Remove an explicit subtraction of the same defined expression."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.ADD or len(node.args) != 2:
+        raise ValueError("target must be a binary sum")
+    left, negative = node.args
+    if negative.kind is not ExprKind.MULTIPLY or len(negative.args) != 2:
+        raise ValueError("right operand must be an explicit negation")
+    a, b = negative.args
+    if a.kind is ExprKind.CONSTANT and a.value == -1:
+        operand = b
+    elif b.kind is ExprKind.CONSTANT and b.value == -1:
+        operand = a
+    else:
+        raise ValueError("right operand must have an explicit minus-one factor")
+    if not same_expression(left, operand):
+        raise ValueError("subtracted expression must match the left operand")
+    result = Expr.constant(0)
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.remove_subtracted_self",
+        expression,
+        result,
+        ("減算対象の式が定義されている",),
+        "定義された同一式の減算を 0 にする",
         verification=VerificationStatus.CONDITIONAL,
         expression_path=path,
     )
