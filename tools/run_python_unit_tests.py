@@ -15,6 +15,7 @@ TEST_PATTERNS = (
     "test_learning_trace.py",
     "test_learning_rules.py",
     "test_learning_identities.py",
+    "test_learning_exact_rational_power.py",
     "test_registry.py",
     "test_catalog.py",
     "test_search.py",
