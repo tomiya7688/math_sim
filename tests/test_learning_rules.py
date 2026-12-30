@@ -274,3 +274,63 @@ class ReciprocalSignTests(unittest.TestCase):
                 extract_reciprocal_sign(x, path)
         with self.assertRaises(TypeError):
             extract_reciprocal_sign("x")
+
+
+
+# {
+#   責務: [DoubleReciprocalTests: 二重逆数の適用と拒否を検査する],
+#   フィールド: [],
+# }
+class DoubleReciprocalTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 指定枝と条件と連続性を確認する],
+    #   処理: [1: 二重逆数を除去して他枝と記録を比較する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import remove_double_reciprocal
+
+        x, minus = Expr.symbol("x"), Expr.constant(-1)
+        reciprocal = Expr.power(x, minus)
+        double = Expr.power(reciprocal, minus)
+        source = Expr.add(double, double)
+        step = remove_double_reciprocal(source, (0,))
+        self.assertEqual(step.output_expr.args[0], x)
+        self.assertIs(step.output_expr.args[1], double)
+        self.assertEqual(step.expression_path, (0,))
+        self.assertEqual(step.rule_id, "arithmetic.remove_double_reciprocal")
+        self.assertEqual(step.conditions, ("逆数の対象因子が非ゼロ",))
+        self.assertEqual(step.verification, VerificationStatus.CONDITIONAL)
+        final = remove_double_reciprocal(step.output_expr, (1,))
+        CalculationTrace((step, final))
+        self.assertEqual(final.output_expr, Expr.add(x, x))
+        root = Expr.power(Expr.power(Expr.constant(Fraction(2, 3)), minus), minus)
+        self.assertEqual(remove_double_reciprocal(root).output_expr, Expr.constant(Fraction(2, 3)))
+        deep = Expr.multiply(Expr.add(double, x), x)
+        nested = remove_double_reciprocal(deep, (0, 0))
+        self.assertEqual(nested.output_expr, Expr.multiply(Expr.add(x, x), x))
+        self.assertIs(nested.output_expr.args[1], x)
+
+    # {
+    #   責務: [test_reject_invalid: ゼロと対象外の入力を拒否する],
+    #   処理: [1: 指数と位置の制約を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import remove_double_reciprocal
+
+        x, c = Expr.symbol("x"), Expr.constant
+        for source in (
+            x,
+            Expr.power(x, c(-1)),
+            Expr.power(Expr.power(x, c(2)), c(-1)),
+            Expr.power(Expr.power(x, c(-1)), c(2)),
+            Expr.power(Expr.power(c(0), c(-1)), c(-1)),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                remove_double_reciprocal(source)
+        for path in ((-1,), (True,), (9,), [0], (0,)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                remove_double_reciprocal(x, path)
+        with self.assertRaises(TypeError):
+            remove_double_reciprocal("x")
