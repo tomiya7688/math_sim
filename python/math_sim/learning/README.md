@@ -87,3 +87,24 @@ rules.py は定数演算からステップを生成する。
 
 明示的な有理定数を底とする非整数の有理数乗は `fold_exact_rational_power(expression, path=())` で、結果が厳密な有理数になる場合に限り計算できる。指数の分子の絶対値と分母はそれぞれ 64 以下とする。負の底は指数の分母が奇数の場合に限り許容し、ゼロを底とする負の指数は拒否する。
 結果の分子・分母はそれぞれ 4096 ビット以下に限定する。指定位置の変形前後を一つのステップに記録し、他の枝を保持する。検証状態は未検証とする。
+
+## 明示的な計算プラン
+
+`math_sim.learning.plan.execute_plan(expression, requests, context=None)` は
+`CalculationTrace` を返す。`RuleRequest(rule_id, path=())` を 1〜64 件指定する。
+各要求は直前の変形後の式に適用する。空の `path` は根を表し、各添字は子の位置を表す。
+
+許可する規則 ID は `arithmetic.add_constants`、`arithmetic.multiply_constants`、
+`arithmetic.fold_integer_power`、`arithmetic.fold_exact_rational_power`。
+規則と対象演算が一致しない場合、不正な位置、未対応の ID や要求数はエラーとなる。
+コンテキストはトレースに保持し、各ステップの条件と検証状態を引き継ぐ。
+文字列の解析や等価性の自動証明は行わない。
+
+```python
+from math_sim.learning.expression import Expr
+from math_sim.learning.plan import RuleRequest, execute_plan
+
+expression = Expr.add(Expr.constant(2), Expr.constant(3))
+trace = execute_plan(expression, (RuleRequest("arithmetic.add_constants"),))
+assert trace.steps[-1].output_expr == Expr.constant(5)
+```

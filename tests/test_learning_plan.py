@@ -1,0 +1,98 @@
+"""Tests for explicitly requested, sequential calculation rules."""
+
+import unittest
+from dataclasses import FrozenInstanceError
+from fractions import Fraction
+
+from math_sim.learning.expression import Expr, ExpressionContext
+from math_sim.learning.plan import RuleRequest, execute_plan
+from math_sim.learning.trace import CalculationTrace, VerificationStatus
+
+
+class LearningPlanTests(unittest.TestCase):
+    """Check explicit rule dispatch and trace continuity."""
+
+    def test_nested_power_then_constant_fold(self):
+        c = Expr.constant
+        source = Expr.add(Expr.power(c(4), c(Fraction(1, 2))), c(3))
+        context = ExpressionContext("real", ("x is real",))
+        requests = (
+            RuleRequest("arithmetic.fold_exact_rational_power", (0,)),
+            RuleRequest("arithmetic.add_constants"),
+        )
+        trace = execute_plan(source, requests, context)
+        self.assertIsInstance(trace, CalculationTrace)
+        self.assertIs(trace.context, context)
+        self.assertIs(trace.steps[0].input_expr, source)
+        self.assertEqual(trace.steps[0].output_expr, Expr.add(c(2), c(3)))
+        self.assertEqual(trace.steps[1].input_expr, trace.steps[0].output_expr)
+        self.assertEqual(trace.steps[1].output_expr, c(5))
+        self.assertEqual(tuple(s.expression_path for s in trace.steps), ((0,), ()))
+        self.assertTrue(
+            all(s.verification is VerificationStatus.UNVERIFIED for s in trace.steps)
+        )
+
+    def test_integer_power_on_shared_subtree(self):
+        c = Expr.constant
+        shared = Expr.power(c(2), c(-3))
+        source = Expr.multiply(shared, shared)
+        trace = execute_plan(
+            source,
+            (RuleRequest("arithmetic.fold_integer_power", (1,)),),
+        )
+        self.assertIs(trace.steps[0].output_expr.args[0], shared)
+        self.assertEqual(trace.steps[0].output_expr.args[1], c(Fraction(1, 8)))
+        self.assertIsNone(trace.context)
+
+    def test_invalid_requests_and_rule_errors(self):
+        source = Expr.power(Expr.constant(2), Expr.constant(Fraction(1, 2)))
+        with self.assertRaises(ValueError):
+            RuleRequest("unknown")
+        for requests in (
+            (),
+            (RuleRequest("arithmetic.fold_integer_power"),),
+            (RuleRequest("arithmetic.fold_exact_rational_power"),),
+            (RuleRequest("arithmetic.fold_exact_rational_power", (9,)),),
+        ):
+            with self.subTest(requests=requests), self.assertRaises(ValueError):
+                execute_plan(source, requests)
+        with self.assertRaises(TypeError):
+            execute_plan("x", (RuleRequest("arithmetic.add_constants"),))
+        with self.assertRaises(TypeError):
+            execute_plan(source, ("arithmetic.add_constants",))
+        with self.assertRaises(TypeError):
+            execute_plan(source, [RuleRequest("arithmetic.add_constants")])
+        with self.assertRaises(TypeError):
+            execute_plan(source, (RuleRequest("arithmetic.add_constants"),), "real")
+
+    def test_requested_operation_must_match_target(self):
+        source = Expr.multiply(Expr.constant(2), Expr.constant(3))
+        with self.assertRaises(ValueError):
+            execute_plan(source, (RuleRequest("arithmetic.add_constants"),))
+        trace = execute_plan(source, (RuleRequest("arithmetic.multiply_constants"),))
+        self.assertEqual(trace.steps[0].output_expr, Expr.constant(6))
+
+    def test_request_limit_and_immutability(self):
+        request = RuleRequest("arithmetic.add_constants")
+        with self.assertRaises(FrozenInstanceError):
+            request.rule_id = "other"
+        with self.assertRaises(ValueError):
+            execute_plan(Expr.constant(1), (request,) * 65)
+
+    def test_sixty_four_steps_are_allowed(self):
+        source = Expr.constant(1)
+        for _ in range(64):
+            source = Expr.add(source, Expr.constant(1))
+        requests = tuple(
+            RuleRequest("arithmetic.add_constants", (0,) * depth)
+            for depth in reversed(range(64))
+        )
+        trace = execute_plan(source, requests)
+        self.assertEqual(len(trace.steps), 64)
+        self.assertEqual(trace.steps[-1].output_expr, Expr.constant(65))
+
+    def test_invalid_paths(self):
+        source = Expr.add(Expr.constant(1), Expr.constant(2))
+        for path in ((-1,), (True,), [0], (5,)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                execute_plan(source, (RuleRequest("arithmetic.add_constants", path),))
