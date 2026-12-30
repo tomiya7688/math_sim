@@ -4,10 +4,13 @@ from dataclasses import dataclass
 
 from .expression import Expr, ExpressionContext
 from .rules import (
+    collect_additive_constants,
+    collect_multiplicative_constants,
     fold_constants,
     fold_exact_rational_power,
     fold_integer_power,
     remove_added_zero,
+    remove_double_negation,
     remove_one_base_power,
     remove_power_one,
     remove_subtracted_self,
@@ -16,6 +19,9 @@ from .rules import (
 from .trace import CalculationTrace
 
 _RULES = {
+    "arithmetic.collect_additive_constants": collect_additive_constants,
+    "arithmetic.collect_multiplicative_constants": collect_multiplicative_constants,
+    "arithmetic.remove_double_negation": remove_double_negation,
     "arithmetic.remove_added_zero": remove_added_zero,
     "arithmetic.remove_one_base_power": remove_one_base_power,
     "arithmetic.remove_power_one": remove_power_one,

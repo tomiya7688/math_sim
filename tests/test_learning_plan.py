@@ -12,6 +12,55 @@ from math_sim.learning.trace import CalculationTrace, VerificationStatus
 class LearningPlanTests(unittest.TestCase):
     """Check explicit rule dispatch and trace continuity."""
 
+    def test_collect_constants_and_double_negation_compose_at_nested_paths(self):
+        c = Expr.constant
+        x = Expr.symbol("x")
+        negated = Expr.multiply(c(-1), Expr.multiply(x, c(-1)))
+        product = Expr.multiply(Expr.multiply(negated, c(2)), c(3))
+        source = Expr.add(Expr.add(product, c(4)), c(5))
+        trace = execute_plan(
+            source,
+            (
+                RuleRequest("arithmetic.remove_double_negation", (0, 0, 0, 0)),
+                RuleRequest("arithmetic.collect_multiplicative_constants", (0, 0)),
+                RuleRequest("arithmetic.collect_additive_constants"),
+            ),
+        )
+        expected_product = Expr.multiply(x, c(6))
+        self.assertEqual(trace.steps[-1].output_expr, Expr.add(expected_product, c(9)))
+        self.assertEqual(trace.steps[0].expression_path, (0, 0, 0, 0))
+        self.assertEqual(trace.steps[1].expression_path, (0, 0))
+        self.assertTrue(
+            all(
+                a.output_expr == b.input_expr
+                for a, b in zip(trace.steps, trace.steps[1:])
+            )
+        )
+
+    def test_collection_and_negation_reject_invalid_targets_and_paths(self):
+        c = Expr.constant
+        x = Expr.symbol("x")
+        cases = (
+            (
+                "arithmetic.collect_additive_constants",
+                Expr.add(Expr.add(x, c(2)), c(3)),
+            ),
+            (
+                "arithmetic.collect_multiplicative_constants",
+                Expr.multiply(Expr.multiply(x, c(2)), c(3)),
+            ),
+            (
+                "arithmetic.remove_double_negation",
+                Expr.multiply(c(-1), Expr.multiply(c(-1), x)),
+            ),
+        )
+        for rule, source in cases:
+            for path in ((0, 0, 0, 0), (-1,), (True,), (2,), [0]):
+                with self.subTest(rule=rule, path=path), self.assertRaises(ValueError):
+                    execute_plan(source, (RuleRequest(rule, path),))
+            with self.subTest(rule=rule), self.assertRaises(ValueError):
+                execute_plan(x, (RuleRequest(rule),))
+
     def test_nested_power_then_constant_fold(self):
         c = Expr.constant
         source = Expr.add(Expr.power(c(4), c(Fraction(1, 2))), c(3))
