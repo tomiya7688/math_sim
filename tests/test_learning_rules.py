@@ -4,7 +4,11 @@ import unittest
 from fractions import Fraction
 
 from math_sim.learning.expression import Expr
-from math_sim.learning.rules import fold_constants, remove_double_negation
+from math_sim.learning.rules import (
+    collect_multiplicative_constants,
+    fold_constants,
+    remove_double_negation,
+)
 from math_sim.learning.trace import CalculationTrace, VerificationStatus
 
 
@@ -114,3 +118,57 @@ class DoubleNegationTests(unittest.TestCase):
                 remove_double_negation(x, path)
         with self.assertRaises(TypeError):
             remove_double_negation("x")
+
+
+# {
+#   責務: [MultiplicativeCollectionTests: 入れ子の積の局所集約を検証する],
+#   フィールド: [],
+# }
+class MultiplicativeCollectionTests(unittest.TestCase):
+    # {
+    #   責務: [test_nested_collection: 共有枝と厳密な積を確認する],
+    #   処理: [1: 指定枝を集約する, 2: 他の枝と記録を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_nested_collection(self):
+        x = Expr.symbol("x")
+        shared = Expr.multiply(
+            Expr.multiply(x, Expr.constant(Fraction(2, 3))),
+            Expr.constant(Fraction(-3, 4)),
+        )
+        source = Expr.add(shared, shared)
+        first = collect_multiplicative_constants(source, (0,))
+        self.assertEqual(
+            first.output_expr.args[0], Expr.multiply(x, Expr.constant(Fraction(-1, 2)))
+        )
+        self.assertIs(first.output_expr.args[1], shared)
+        self.assertIs(first.input_expr, source)
+        self.assertEqual(first.expression_path, (0,))
+        self.assertEqual(first.rule_id, "arithmetic.collect_multiplicative_constants")
+        self.assertEqual(first.verification, VerificationStatus.UNVERIFIED)
+        second = collect_multiplicative_constants(first.output_expr, (1,))
+        CalculationTrace((first, second))
+        self.assertIs(source.args[0], shared)
+
+    # {
+    #   責務: [test_invalid_targets: 対象外の構造と位置を拒否する],
+    #   処理: [1: 非定数と不正な位置を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_invalid_targets(self):
+        x = Expr.symbol("x")
+        c = Expr.constant(2)
+        for source in (
+            x,
+            Expr.multiply(x, c),
+            Expr.multiply(Expr.multiply(c, x), c),
+            Expr.multiply(Expr.multiply(x, c), x),
+            Expr.add(Expr.multiply(x, c), c),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                collect_multiplicative_constants(source)
+        for path in ((-1,), (True,), (9,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                collect_multiplicative_constants(x, path)
+        with self.assertRaises(TypeError):
+            collect_multiplicative_constants("x")
