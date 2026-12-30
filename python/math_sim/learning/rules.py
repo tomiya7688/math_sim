@@ -99,3 +99,49 @@ def remove_identities(expression: Expr, path: tuple[int, ...] = ()) -> Calculati
     return CalculationStep(
         rule_id, expression, result, (), explanation, expression_path=path
     )
+
+
+# {
+#   責務: [remove_double_negation: 指定位置の二重符号反転を除く],
+#   処理: [1: 二つの二項積を確認する, 2: 元の式を戻して祖先を再構築する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置または対象演算],
+# }
+def remove_double_negation(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Cancel two explicit factors of minus one at a single location."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    for _ in range(2):
+        if node.kind is not ExprKind.MULTIPLY or len(node.args) != 2:
+            raise ValueError("target must contain two binary negations")
+        left, right = node.args
+        if left.kind is ExprKind.CONSTANT and left.value == -1:
+            node = right
+        elif right.kind is ExprKind.CONSTANT and right.value == -1:
+            node = left
+        else:
+            raise ValueError("target must contain two binary negations")
+    result = node
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.remove_double_negation",
+        expression,
+        result,
+        (),
+        "二重の符号反転を除く",
+        expression_path=path,
+    )
