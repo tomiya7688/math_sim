@@ -145,3 +145,52 @@ def remove_double_negation(
         "二重の符号反転を除く",
         expression_path=path,
     )
+
+
+# {
+#   責務: [collect_additive_constants: 指定位置の入れ子の加算定数をまとめる],
+#   処理: [1: 二項和を確認する, 2: 定数を加算して祖先を再構築する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置または対象演算],
+# }
+def collect_additive_constants(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Combine the trailing constants in (x + a) + b at one location."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.ADD or len(node.args) != 2:
+        raise ValueError("target must be a binary sum")
+    inner, last = node.args
+    if (
+        inner.kind is not ExprKind.ADD
+        or len(inner.args) != 2
+        or inner.args[1].kind is not ExprKind.CONSTANT
+        or last.kind is not ExprKind.CONSTANT
+    ):
+        raise ValueError("target must have the form (x + a) + b with constant a and b")
+    first, constant = inner.args
+    result = Expr.add(
+        first, Expr.constant(Fraction(constant.value) + Fraction(last.value))
+    )
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.collect_additive_constants",
+        expression,
+        result,
+        (),
+        "入れ子の和の定数をまとめる",
+        expression_path=path,
+    )
