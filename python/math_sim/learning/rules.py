@@ -860,3 +860,79 @@ def fold_integer_power(expression: Expr, path: tuple[int, ...] = ()) -> Calculat
         "有理定数の整数乗を厳密に計算する",
         expression_path=path,
     )
+
+
+# {
+#   責務: [fold_exact_rational_power: 有理定数の非整数乗を厳密に計算する],
+#   処理: [1: 指数と対象を確認する, 2: 完全な有理根を求める, 3: 指定位置を再構築する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [非有理根または計算量の上限超過],
+# }
+def fold_exact_rational_power(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Fold a rational power only when its real root is an exact rational."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.POWER:
+        raise ValueError("target must be a power")
+    base, exponent = node.args
+    if base.kind is not ExprKind.CONSTANT or exponent.kind is not ExprKind.CONSTANT:
+        raise ValueError("base and exponent must be explicit constants")
+    degree = Fraction(exponent.value)
+    if degree.denominator == 1 or abs(degree.numerator) > 64 or degree.denominator > 64:
+        raise ValueError("exponent must be a bounded noninteger rational")
+    value = Fraction(base.value)
+    if value == 0 and degree < 0:
+        raise ValueError("zero base requires a positive exponent")
+    if value < 0 and degree.denominator % 2 == 0:
+        raise ValueError("negative base requires an odd root")
+    q = degree.denominator
+    roots = []
+    for part in (abs(value.numerator), value.denominator):
+        if part.bit_length() > 4096 * q + 1:
+            raise ValueError("power result exceeds 4096 bits")
+        if part < 2:
+            root = part
+        else:
+            root = 1 << ((part.bit_length() + q - 1) // q)
+            while True:
+                candidate = ((q - 1) * root + part // root ** (q - 1)) // q
+                if candidate >= root:
+                    break
+                root = candidate
+        if root**q != part:
+            raise ValueError("base has no exact rational root")
+        roots.append(root)
+    root_value = Fraction(-roots[0] if value < 0 else roots[0], roots[1])
+    result_value = root_value**degree.numerator
+    if (
+        max(
+            abs(result_value.numerator).bit_length(),
+            result_value.denominator.bit_length(),
+        )
+        > 4096
+    ):
+        raise ValueError("power result exceeds 4096 bits")
+    result = Expr.constant(result_value)
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.fold_exact_rational_power",
+        expression,
+        result,
+        (),
+        "有理定数の厳密な有理根を使って累乗を計算する",
+        expression_path=path,
+    )
