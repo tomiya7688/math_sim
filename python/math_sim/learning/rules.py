@@ -800,3 +800,63 @@ def remove_zero_base_positive_integer_power(
         "正整数乗の底 0 を 0 にする",
         expression_path=path,
     )
+
+
+# {
+#   責務: [fold_integer_power: 有理定数の整数乗を厳密に計算する],
+#   処理: [1: 底と指数と計算量を確認する, 2: 累乗を計算して祖先を再構築する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な対象または計算量の上限超過],
+# }
+def fold_integer_power(expression: Expr, path: tuple[int, ...] = ()) -> CalculationStep:
+    """Evaluate a bounded integer power of an exact rational constant."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.POWER:
+        raise ValueError("target must be a power")
+    base, exponent = node.args
+    if base.kind is not ExprKind.CONSTANT or exponent.kind is not ExprKind.CONSTANT:
+        raise ValueError("base and exponent must be explicit constants")
+    if abs(exponent.value) > 64 or exponent.value != int(exponent.value):
+        raise ValueError("exponent must be an integer between -64 and 64")
+    power = int(exponent.value)
+    value = Fraction(base.value)
+    if value == 0 and power <= 0:
+        raise ValueError("zero base requires a positive exponent")
+    # A lower bound rejects oversized results before exponentiation.
+    if any(
+        (abs(part).bit_length() - 1) * abs(power) + 1 > 4096
+        for part in (value.numerator, value.denominator)
+    ):
+        raise ValueError("power result exceeds 4096 bits")
+    result_value = value**power
+    if (
+        max(
+            abs(result_value.numerator).bit_length(),
+            result_value.denominator.bit_length(),
+        )
+        > 4096
+    ):
+        raise ValueError("power result exceeds 4096 bits")
+    result = Expr.constant(result_value)
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.fold_integer_power",
+        expression,
+        result,
+        (),
+        "有理定数の整数乗を厳密に計算する",
+        expression_path=path,
+    )
