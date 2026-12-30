@@ -3,11 +3,18 @@
 from dataclasses import dataclass
 
 from .expression import Expr, ExpressionContext
-from .rules import fold_constants, fold_exact_rational_power, fold_integer_power
+from .rules import (
+    fold_constants,
+    fold_exact_rational_power,
+    fold_integer_power,
+    remove_added_zero,
+    remove_subtracted_zero,
+)
 from .trace import CalculationTrace
 
-
 _RULES = {
+    "arithmetic.remove_added_zero": remove_added_zero,
+    "arithmetic.remove_subtracted_zero": remove_subtracted_zero,
     "arithmetic.add_constants": fold_constants,
     "arithmetic.multiply_constants": fold_constants,
     "arithmetic.fold_integer_power": fold_integer_power,

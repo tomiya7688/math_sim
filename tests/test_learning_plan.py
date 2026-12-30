@@ -44,6 +44,40 @@ class LearningPlanTests(unittest.TestCase):
         self.assertEqual(trace.steps[0].output_expr.args[1], c(Fraction(1, 8)))
         self.assertIsNone(trace.context)
 
+    def test_zero_rules_follow_current_expression(self):
+        c = Expr.constant
+        source = Expr.add(Expr.add(c(0), c(4)), c(0))
+        context = ExpressionContext("real", ())
+        trace = execute_plan(
+            source,
+            (
+                RuleRequest("arithmetic.remove_added_zero", (0,)),
+                RuleRequest("arithmetic.remove_added_zero"),
+            ),
+            context,
+        )
+        self.assertEqual(trace.steps[0].output_expr, Expr.add(c(4), c(0)))
+        self.assertEqual(trace.steps[1].input_expr, trace.steps[0].output_expr)
+        self.assertEqual(trace.steps[1].output_expr, c(4))
+        self.assertIs(trace.context, context)
+        self.assertTrue(
+            all(s.verification is VerificationStatus.UNVERIFIED for s in trace.steps)
+        )
+
+    def test_subtracted_zero_plan(self):
+        c = Expr.constant
+        source = Expr.add(c(7), Expr.multiply(c(-1), c(0)))
+        trace = execute_plan(
+            source, (RuleRequest("arithmetic.remove_subtracted_zero"),)
+        )
+        self.assertEqual(trace.steps[0].output_expr, c(7))
+        with self.assertRaises(ValueError):
+            execute_plan(source, (RuleRequest("arithmetic.remove_added_zero"),))
+        with self.assertRaises(ValueError):
+            execute_plan(
+                source, (RuleRequest("arithmetic.remove_subtracted_zero", (1,)),)
+            )
+
     def test_invalid_requests_and_rule_errors(self):
         source = Expr.power(Expr.constant(2), Expr.constant(Fraction(1, 2)))
         with self.assertRaises(ValueError):
