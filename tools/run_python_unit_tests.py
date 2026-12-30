@@ -11,6 +11,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST_PATTERNS = (
+    "test_learning_expression.py",
+    "test_learning_trace.py",
+    "test_learning_rules.py",
+    "test_learning_identities.py",
     "test_registry.py",
     "test_catalog.py",
     "test_search.py",
