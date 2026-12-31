@@ -136,5 +136,6 @@ def validate_trace_replay(trace: CalculationTrace) -> None:
             replayed.rule_id != step.rule_id
             or not same_expression(replayed.output_expr, step.output_expr)
             or replayed.conditions != step.conditions
+            or replayed.verification != step.verification
         ):
             raise ValueError(f"replayed rule differs at step {index}")
