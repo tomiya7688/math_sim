@@ -95,6 +95,8 @@ rules.py は定数演算からステップを生成する。
 各要求は直前の変形後の式に適用する。空の `path` は根を表し、各添字は子の位置を表す。
 
 許可する規則 ID は `arithmetic.add_constants`、`arithmetic.multiply_constants`、
+`arithmetic.fold_reciprocal`、`arithmetic.extract_reciprocal_sign`、
+`arithmetic.remove_double_reciprocal`、`arithmetic.cancel_reciprocal_product`、
 `arithmetic.fold_integer_power`、`arithmetic.fold_exact_rational_power`、`arithmetic.remove_added_zero`、`arithmetic.remove_subtracted_zero`、
 `arithmetic.remove_power_one`、`arithmetic.remove_one_base_power`、`arithmetic.remove_subtracted_self`。
 追加で `arithmetic.collect_additive_constants`、`arithmetic.collect_multiplicative_constants`、
@@ -103,6 +105,12 @@ rules.py は定数演算からステップを生成する。
 `arithmetic.collect_multiplicative_constants` は二項積 `(x*a)*b` の末尾の厳密定数を `a*b` に集約する。
 `arithmetic.remove_double_negation` は二項積の明示的な -1 による二重の符号反転を除く。
 各 -1 は左右どちらの因子でもよく、指定位置以外の枝を保持する。
+`arithmetic.fold_reciprocal` は非ゼロの厳密定数の逆数を計算する。
+`arithmetic.extract_reciprocal_sign` は二項積の明示的な -1 を逆数の外へ移し、
+`arithmetic.remove_double_reciprocal` は二重逆数を除く。
+`arithmetic.cancel_reciprocal_product` は構造が一致する因子と逆数の積を 1 にする。
+後の三規則は対象因子の非ゼロ条件を記録する。積の相殺では因子の定義条件も記録する。
+明示的なゼロは拒否し、記号式の非ゼロ性は自動証明せず条件付きとして記録する。
 `arithmetic.remove_power_one` は明示的な指数 1 を除去して底を保持する。
 `arithmetic.remove_one_base_power` は明示的な底 1 を 1 に簡約し、指数が定義されていることを条件として記録する。
 `arithmetic.remove_subtracted_self` は二項和 `x + (-1 * x)` を 0 に簡約する。
