@@ -160,3 +160,33 @@ assert trace.steps[-1].output_expr == Expr.constant(5)
 型が不正なら TypeError、不一致なら ValueError となる。
 
 条件の真偽や一般的な等価性は証明せず、記録された検証状態は変更しない。
+
+## 学習者の途中式の照合
+
+`math_sim.learning.assessment.assess_trace` は、課題の期待入力・期待出力・解釈条件を
+明示して、提出されたトレースを照合する。各ステップを規則で再実行し、入力と文脈を
+課題に照合する。出力が期待式と異なる場合は未到達として扱う。
+別の規則列でも、再実行でき、課題の両端と文脈が一致すれば照合対象になる。
+
+```python
+from math_sim.learning.assessment import assess_trace
+from math_sim.learning.expression import Expr
+from math_sim.learning.plan import RuleRequest, execute_plan
+
+initial = Expr.add(Expr.constant(2), Expr.constant(3))
+trace = execute_plan(initial, (RuleRequest("arithmetic.add_constants"),))
+assessment = assess_trace(
+    trace, expected_input=initial, expected_output=Expr.constant(5), expected_context=None
+)
+print(assessment.status)
+```
+
+状態は `MATCHED`、`CONDITIONAL`、`UNVERIFIED`、`INVALID`、`INCOMPLETE` を区別する。
+再実行または入力・文脈の照合に失敗した場合は `INVALID`、再実行できても出力が
+期待式に一致しない場合は `INCOMPLETE` となり、適用済みステップの条件を保持する。
+条件付きステップは条件が成立することを
+別途確認する必要があり、未検証ステップも含めて一般的な証明として扱わない。
+現行規則は VERIFIED を生成しないため、現在 MATCHED には到達しない。
+全ステップが検証済みの場合に限り `MATCHED` となる。
+引数の型が不正な場合は TypeError を呼び出し側へ通知する。
+式の構造が異なる解答の一般的な同値判定や自由入力の解析は行わない。
