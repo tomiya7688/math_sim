@@ -7,6 +7,7 @@ from math_sim.learning.trace import CalculationTrace
 
 # {
 #   責務: [AssessLearningTraceCommand: 課題の条件に対して途中式を照合する]
+#   フィールド: [なし: 呼出間の状態を保持しない]
 # }
 class AssessLearningTraceCommand:
     """Assess a submission against anchors supplied by the exercise owner."""
