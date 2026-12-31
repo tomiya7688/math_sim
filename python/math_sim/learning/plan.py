@@ -115,15 +115,29 @@ def execute_plan(
 # {
 #   責務: [validate_trace_replay: 規則の再実行で変形と条件を照合する],
 #   処理: [1: 各規則を入力式と位置に再適用する, 2: 出力と条件を照合する],
-#   引数: [trace: 照合するトレース],
+#   引数: [trace: 照合するトレース, expected_input: 期待する初期式, expected_output: 期待する最終式],
 #   戻り値: [], エラー: [未対応規則または照合不一致]
 # }
-def validate_trace_replay(trace: CalculationTrace) -> None:
-    """Check recorded transformations against the supported rule implementations."""
+def validate_trace_replay(
+    trace: CalculationTrace,
+    *,
+    expected_input: Expr | None = None,
+    expected_output: Expr | None = None,
+) -> None:
+    """Check recorded transformations and optional structural endpoint anchors."""
     if not isinstance(trace, CalculationTrace):
         raise TypeError("trace must be a CalculationTrace")
     if len(trace.steps) > _MAX_STEPS:
         raise ValueError("a trace must contain at most 64 steps")
+    for name, expected, actual in (
+        ("input", expected_input, trace.steps[0].input_expr),
+        ("output", expected_output, trace.steps[-1].output_expr),
+    ):
+        if expected is not None:
+            if not isinstance(expected, Expr):
+                raise TypeError(f"expected_{name} must be an Expr or None")
+            if not same_expression(expected, actual):
+                raise ValueError(f"trace {name} does not match expected expression")
     for index, step in enumerate(trace.steps):
         rule = _RULES.get(step.rule_id)
         if rule is None:
