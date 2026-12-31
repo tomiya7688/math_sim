@@ -3,7 +3,7 @@
 import unittest
 from dataclasses import replace
 
-from math_sim.learning.expression import Expr
+from math_sim.learning.expression import Expr, ExpressionContext
 from math_sim.learning.plan import RuleRequest, execute_plan, validate_trace_replay
 from math_sim.learning.trace import CalculationTrace, VerificationStatus
 
@@ -138,3 +138,29 @@ class ReplayTests(unittest.TestCase):
             source, (RuleRequest("arithmetic.add_constants", (0,) * 1200),)
         )
         self.assertIsNone(validate_trace_replay(trace, expected_input=equivalent))
+
+    def test_replay_anchors_interpretation_context(self):
+        c = Expr.constant
+        context = ExpressionContext("real", ("x != 0",), "standard", ("x",))
+        trace = execute_plan(
+            Expr.add(c(1), c(2)), (RuleRequest("arithmetic.add_constants"),), context
+        )
+        self.assertIsNone(validate_trace_replay(trace))
+        self.assertIsNone(validate_trace_replay(trace, expected_context=context))
+        self.assertIsNone(
+            validate_trace_replay(replace(trace, context=None), expected_context=None)
+        )
+        for changed in (
+            None,
+            replace(context, domain="complex"),
+            replace(context, assumptions=()),
+            replace(context, convention="other"),
+            replace(context, bound_variables=("y",)),
+        ):
+            with (
+                self.subTest(context=changed),
+                self.assertRaisesRegex(ValueError, "context"),
+            ):
+                validate_trace_replay(trace, expected_context=changed)
+        with self.assertRaises(TypeError):
+            validate_trace_replay(trace, expected_context="real")
