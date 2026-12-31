@@ -101,3 +101,40 @@ class ReplayTests(unittest.TestCase):
         altered = replace(trace.steps[0], output_expr=c(9))
         with self.assertRaises(ValueError):
             validate_trace_replay(CalculationTrace((altered,)))
+
+    def test_replay_can_anchor_both_ends_of_a_plan(self):
+        c = Expr.constant
+        source = Expr.add(c(1), c(2))
+        trace = execute_plan(source, (RuleRequest("arithmetic.add_constants"),))
+        self.assertIsNone(
+            validate_trace_replay(
+                trace, expected_input=Expr.add(c(1), c(2)), expected_output=c(3)
+            )
+        )
+        for anchors in (
+            {"expected_input": Expr.add(c(2), c(1))},
+            {"expected_output": c(4)},
+        ):
+            with self.subTest(anchors=anchors), self.assertRaises(ValueError):
+                validate_trace_replay(trace, **anchors)
+
+    def test_replay_rejects_non_expression_anchors(self):
+        c = Expr.constant
+        trace = execute_plan(
+            Expr.add(c(1), c(2)), (RuleRequest("arithmetic.add_constants"),)
+        )
+        for anchors in ({"expected_input": 3}, {"expected_output": "3"}):
+            with self.subTest(anchors=anchors), self.assertRaises(TypeError):
+                validate_trace_replay(trace, **anchors)
+
+    def test_deep_anchor_comparison_is_iterative(self):
+        c = Expr.constant
+        source = Expr.add(c(1), c(2))
+        equivalent = Expr.add(c(1), c(2))
+        for _ in range(1200):
+            source = Expr.add(source, c(0))
+            equivalent = Expr.add(equivalent, c(0))
+        trace = execute_plan(
+            source, (RuleRequest("arithmetic.add_constants", (0,) * 1200),)
+        )
+        self.assertIsNone(validate_trace_replay(trace, expected_input=equivalent))

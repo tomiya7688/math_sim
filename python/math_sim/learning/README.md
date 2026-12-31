@@ -149,4 +149,10 @@ assert trace.steps[-1].output_expr == Expr.constant(5)
 `plan.validate_trace_replay(trace)` は各ステップの規則を入力式と位置から再実行し、
 規則 ID、出力式、前提条件、検証状態を照合する。条件付きの規則を検証済みと書き換えた場合など、
 再実行結果との不一致や未対応規則は ValueError となる。64 ステップを超えるトレースも拒否する。
+`validate_trace_replay(trace, *, expected_input=None, expected_output=None)` には、
+呼出側が保持する期待入力と期待出力を `Expr` として任意に指定できる。
+指定した場合は最初の入力式と最後の出力式をそれぞれ構造的に照合する。
+期待式の型が不正なら TypeError、式が一致しなければ ValueError となる。
+学習課題などで期待式を渡すと、別の式に対するトレースの混入を検出できる。
+
 条件の真偽や一般的な等価性は証明せず、記録された検証状態は変更しない。
