@@ -53,6 +53,42 @@ class ReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "64"):
             validate_trace_replay(CalculationTrace((loop,) * 65))
 
+    def test_altered_verification_status_is_rejected(self):
+        c = Expr.constant
+        conditional = execute_plan(
+            Expr.power(Expr.symbol("x"), c(0)),
+            (RuleRequest("arithmetic.remove_power_zero"),),
+        ).steps[0]
+        unverified = execute_plan(
+            Expr.add(c(1), c(2)), (RuleRequest("arithmetic.add_constants"),)
+        ).steps[0]
+        for step, status in (
+            (conditional, VerificationStatus.VERIFIED),
+            (conditional, VerificationStatus.UNVERIFIED),
+            (unverified, VerificationStatus.VERIFIED),
+        ):
+            with (
+                self.subTest(rule=step.rule_id, status=status),
+                self.assertRaises(ValueError),
+            ):
+                validate_trace_replay(
+                    CalculationTrace((replace(step, verification=status),))
+                )
+        with self.assertRaises(ValueError):
+            replace(unverified, verification=VerificationStatus.CONDITIONAL)
+        with self.assertRaises(ValueError):
+            validate_trace_replay(
+                CalculationTrace(
+                    (
+                        replace(
+                            unverified,
+                            verification=VerificationStatus.CONDITIONAL,
+                            conditions=("invented condition",),
+                        ),
+                    )
+                )
+            )
+
     def test_deep_output_uses_iterative_comparison(self):
         c = Expr.constant
         source = Expr.add(c(1), c(2))
