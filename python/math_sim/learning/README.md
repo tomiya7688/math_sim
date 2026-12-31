@@ -218,3 +218,25 @@ print(assessment.status)
 
 課題の期待式と文脈は提出データから独立して保持する。
 画面や CLI は結果の状態と条件を表示し、未検証や条件付きの照合を証明済みと表示しない。
+
+
+## 学習評価 CLI
+
+`python -m math_sim.learning_assessment_cli` は標準入力の JSON から課題名と
+適用規則の列を読み、共通の学習評価結果を JSON で標準出力へ返す。
+例えば次の JSON を標準入力に渡す。
+
+```json
+{"exercise":"addition","rules":[{"rule_id":"arithmetic.add_constants","path":[]}]}
+```
+
+`addition` は 2 + 3 から 5、`power_zero` は x^0 から 1 を目標とする。
+どちらも解釈文脈は `None` で、期待式は課題側の固定値を使う。
+`path` は現在の式における子ノードの添字列で、空配列は根を指す。
+規則は指定順に適用し、対応する規則と適用位置のみを受け付ける。
+自由な数式文字列の実行や任意の期待式の指定は行わない。
+
+出力の `status`、`conditions`、`message` には照合状態、未解決条件、説明が入る。
+`conditional` は条件の確認が必要で、`unverified` は規則の検証が未完了である。
+どちらも証明済みとして表示しない。入力 JSON や規則の指定が不正な場合は
+標準エラーへ理由を出力し、非ゼロで終了する。
