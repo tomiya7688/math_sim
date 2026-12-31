@@ -15,10 +15,13 @@ from .rules import (
     remove_added_zero,
     remove_double_negation,
     remove_double_reciprocal,
+    remove_multiplied_zero,
     remove_one_base_power,
     remove_power_one,
+    remove_power_zero,
     remove_subtracted_self,
     remove_subtracted_zero,
+    remove_zero_base_positive_integer_power,
 )
 from .trace import CalculationTrace
 
@@ -33,6 +36,9 @@ _RULES = {
     "arithmetic.remove_added_zero": remove_added_zero,
     "arithmetic.remove_one_base_power": remove_one_base_power,
     "arithmetic.remove_power_one": remove_power_one,
+    "arithmetic.remove_power_zero": remove_power_zero,
+    "arithmetic.remove_multiplied_zero": remove_multiplied_zero,
+    "arithmetic.remove_zero_base_positive_integer_power": remove_zero_base_positive_integer_power,
     "arithmetic.remove_subtracted_self": remove_subtracted_self,
     "arithmetic.remove_subtracted_zero": remove_subtracted_zero,
     "arithmetic.add_constants": fold_constants,

@@ -98,7 +98,9 @@ rules.py は定数演算からステップを生成する。
 `arithmetic.fold_reciprocal`、`arithmetic.extract_reciprocal_sign`、
 `arithmetic.remove_double_reciprocal`、`arithmetic.cancel_reciprocal_product`、
 `arithmetic.fold_integer_power`、`arithmetic.fold_exact_rational_power`、`arithmetic.remove_added_zero`、`arithmetic.remove_subtracted_zero`、
-`arithmetic.remove_power_one`、`arithmetic.remove_one_base_power`、`arithmetic.remove_subtracted_self`。
+`arithmetic.remove_power_one`、`arithmetic.remove_one_base_power`、`arithmetic.remove_subtracted_self`、
+`arithmetic.remove_power_zero`、`arithmetic.remove_multiplied_zero`、
+`arithmetic.remove_zero_base_positive_integer_power`。
 追加で `arithmetic.collect_additive_constants`、`arithmetic.collect_multiplicative_constants`、
 `arithmetic.remove_double_negation` を許可する。
 `arithmetic.collect_additive_constants` は二項和 `(x+a)+b` の末尾の厳密定数を `a+b` に集約する。
@@ -116,6 +118,12 @@ rules.py は定数演算からステップを生成する。
 `arithmetic.remove_subtracted_self` は二項和 `x + (-1 * x)` を 0 に簡約する。
 積の -1 は左右どちらでもよい。左右の対象式は構造が一致する必要があり、
 対象式が定義されていることを条件付きステップに記録する。
+`arithmetic.remove_power_zero` は明示的な指数 0 を扱い、底の非ゼロ条件を記録する。
+`arithmetic.remove_multiplied_zero` は二項積の一方だけが明示的な 0 の場合に、
+他因子の定義条件を記録して 0 にする。
+`arithmetic.remove_zero_base_positive_integer_power` は明示的な底 0 と
+厳密な正整数指数を 0 にする。指数 0、負数、非整数、記号式は拒否する。
+各規則は指定位置以外の枝を保持する。
 規則と対象演算が一致しない場合、不正な位置、未対応の ID や要求数はエラーとなる。
 コンテキストはトレースに保持し、各ステップの条件と検証状態を引き継ぐ。
 文字列の解析や等価性の自動証明は行わない。

@@ -324,6 +324,89 @@ class LearningPlanTests(unittest.TestCase):
                 with self.subTest(rule=rule, path=path), self.assertRaises(ValueError):
                     execute_plan(x, (RuleRequest("arithmetic." + rule, path),))
 
+    def test_zero_power_and_product_plans_compose(self):
+        c = Expr.constant
+        x = Expr.symbol("x")
+        source = Expr.add(
+            Expr.multiply(Expr.power(x, c(0)), Expr.power(c(0), c(3))), c(4)
+        )
+        context = ExpressionContext("real", ())
+        trace = execute_plan(
+            source,
+            (
+                RuleRequest("arithmetic.remove_power_zero", (0, 0)),
+                RuleRequest(
+                    "arithmetic.remove_zero_base_positive_integer_power", (0, 1)
+                ),
+                RuleRequest("arithmetic.remove_multiplied_zero", (0,)),
+                RuleRequest("arithmetic.add_constants"),
+            ),
+            context,
+        )
+        self.assertIs(trace.context, context)
+        self.assertIs(trace.steps[0].input_expr, source)
+        self.assertEqual(
+            tuple(step.expression_path for step in trace.steps),
+            ((0, 0), (0, 1), (0,), ()),
+        )
+        self.assertEqual(
+            tuple(step.output_expr for step in trace.steps),
+            (
+                Expr.add(Expr.multiply(c(1), Expr.power(c(0), c(3))), c(4)),
+                Expr.add(Expr.multiply(c(1), c(0)), c(4)),
+                Expr.add(c(0), c(4)),
+                c(4),
+            ),
+        )
+        self.assertTrue(
+            all(
+                a.output_expr == b.input_expr
+                for a, b in zip(trace.steps, trace.steps[1:])
+            )
+        )
+        self.assertEqual(
+            tuple(step.verification for step in trace.steps),
+            (
+                VerificationStatus.CONDITIONAL,
+                VerificationStatus.UNVERIFIED,
+                VerificationStatus.CONDITIONAL,
+                VerificationStatus.UNVERIFIED,
+            ),
+        )
+        self.assertEqual(trace.steps[0].conditions, ("累乗の底が非ゼロ",))
+        self.assertEqual(trace.steps[1].conditions, ())
+        self.assertEqual(trace.steps[2].conditions, ("他の因子の式が定義されている",))
+
+    def test_zero_rules_reject_invalid_targets_and_paths(self):
+        c = Expr.constant
+        x = Expr.symbol("x")
+        cases = (
+            ("remove_power_zero", Expr.power(c(0), c(0))),
+            ("remove_power_zero", Expr.power(x, c(2))),
+            ("remove_power_zero", Expr.power(x, x)),
+            ("remove_multiplied_zero", Expr.multiply(c(0), c(0))),
+            ("remove_multiplied_zero", Expr.multiply(x, c(1))),
+            ("remove_zero_base_positive_integer_power", Expr.power(c(0), c(0))),
+            ("remove_zero_base_positive_integer_power", Expr.power(c(0), c(-1))),
+            (
+                "remove_zero_base_positive_integer_power",
+                Expr.power(c(0), c(Fraction(1, 2))),
+            ),
+            ("remove_zero_base_positive_integer_power", Expr.power(x, c(2))),
+        )
+        for rule, target in cases:
+            with self.subTest(rule=rule, target=target), self.assertRaises(ValueError):
+                execute_plan(target, (RuleRequest("arithmetic." + rule),))
+        valid = (
+            ("remove_power_zero", Expr.power(x, c(0))),
+            ("remove_multiplied_zero", Expr.multiply(x, c(0))),
+            ("remove_zero_base_positive_integer_power", Expr.power(c(0), c(2))),
+        )
+        for rule, target in valid:
+            for path in ((-1,), (True,), [0], (2,), (0, 0)):
+                with self.subTest(rule=rule, path=path), self.assertRaises(ValueError):
+                    execute_plan(target, (RuleRequest("arithmetic." + rule, path),))
+
     def test_invalid_requests_and_rule_errors(self):
         source = Expr.power(Expr.constant(2), Expr.constant(Fraction(1, 2)))
         with self.assertRaises(ValueError):
