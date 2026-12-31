@@ -18,6 +18,7 @@ TEST_PATTERNS = (
     "test_learning_exact_rational_power.py",
     "test_learning_plan.py",
     "test_learning_plan_identities.py",
+    "test_learning_plan_replay.py",
     "test_registry.py",
     "test_catalog.py",
     "test_search.py",

@@ -141,3 +141,7 @@ expression = Expr.add(Expr.constant(2), Expr.constant(3))
 trace = execute_plan(expression, (RuleRequest("arithmetic.add_constants"),))
 assert trace.steps[-1].output_expr == Expr.constant(5)
 ```
+
+
+`plan.validate_trace_replay(trace)` は各ステップの規則を入力式と位置から再実行し、出力式と前提条件を照合する。
+不一致や未対応規則は ValueError となる。条件の真偽や一般的な等価性を証明せず、検証状態を変更しない。
