@@ -190,3 +190,31 @@ print(assessment.status)
 全ステップが検証済みの場合に限り `MATCHED` となる。
 引数の型が不正な場合は TypeError を呼び出し側へ通知する。
 式の構造が異なる解答の一般的な同値判定や自由入力の解析は行わない。
+
+## アプリケーションからの照合
+
+`math_sim.application.learning_assessment.AssessLearningTraceCommand` は
+GUI と CLI が共通に利用できる照合入口を提供する。
+`execute` に提出トレースと課題側の期待入力、期待出力、期待文脈を渡す。
+文脈がない課題でも `expected_context=None` を明示する。
+戻り値は `TraceAssessment` で、状態、未解決条件、説明を含む。
+入力型の誤りは TypeError として呼出側に通知する。
+
+```python
+from math_sim.application.learning_assessment import AssessLearningTraceCommand
+from math_sim.learning.expression import Expr
+from math_sim.learning.plan import RuleRequest, execute_plan
+
+initial = Expr.add(Expr.constant(2), Expr.constant(3))
+trace = execute_plan(initial, (RuleRequest("arithmetic.add_constants"),))
+assessment = AssessLearningTraceCommand().execute(
+    trace,
+    expected_input=initial,
+    expected_output=Expr.constant(5),
+    expected_context=None,
+)
+print(assessment.status)
+```
+
+課題の期待式と文脈は提出データから独立して保持する。
+画面や CLI は結果の状態と条件を表示し、未検証や条件付きの照合を証明済みと表示しない。
