@@ -4,13 +4,17 @@ from dataclasses import dataclass
 
 from .expression import Expr, ExpressionContext
 from .rules import (
+    cancel_reciprocal_product,
     collect_additive_constants,
     collect_multiplicative_constants,
+    extract_reciprocal_sign,
     fold_constants,
     fold_exact_rational_power,
     fold_integer_power,
+    fold_reciprocal,
     remove_added_zero,
     remove_double_negation,
+    remove_double_reciprocal,
     remove_one_base_power,
     remove_power_one,
     remove_subtracted_self,
@@ -19,6 +23,10 @@ from .rules import (
 from .trace import CalculationTrace
 
 _RULES = {
+    "arithmetic.fold_reciprocal": fold_reciprocal,
+    "arithmetic.extract_reciprocal_sign": extract_reciprocal_sign,
+    "arithmetic.remove_double_reciprocal": remove_double_reciprocal,
+    "arithmetic.cancel_reciprocal_product": cancel_reciprocal_product,
     "arithmetic.collect_additive_constants": collect_additive_constants,
     "arithmetic.collect_multiplicative_constants": collect_multiplicative_constants,
     "arithmetic.remove_double_negation": remove_double_negation,

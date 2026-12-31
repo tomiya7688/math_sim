@@ -218,6 +218,112 @@ class LearningPlanTests(unittest.TestCase):
                 (RuleRequest("arithmetic.remove_one_base_power", (2,)),),
             )
 
+    def test_reciprocal_plans_at_nested_paths(self):
+        c = Expr.constant
+        x = Expr.symbol("x")
+
+        def reciprocal(value):
+            return Expr.power(value, c(-1))
+
+        cases = (
+            ("fold_reciprocal", reciprocal(c(Fraction(-2, 3))), c(Fraction(-3, 2)), ()),
+            (
+                "extract_reciprocal_sign",
+                reciprocal(Expr.multiply(c(-1), x)),
+                Expr.multiply(c(-1), reciprocal(x)),
+                ("逆数の対象因子が非ゼロ",),
+            ),
+            (
+                "extract_reciprocal_sign",
+                reciprocal(Expr.multiply(x, c(-1))),
+                Expr.multiply(c(-1), reciprocal(x)),
+                ("逆数の対象因子が非ゼロ",),
+            ),
+            (
+                "remove_double_reciprocal",
+                reciprocal(reciprocal(x)),
+                x,
+                ("逆数の対象因子が非ゼロ",),
+            ),
+            (
+                "cancel_reciprocal_product",
+                Expr.multiply(x, reciprocal(x)),
+                c(1),
+                ("共通因子が定義され、非ゼロである",),
+            ),
+            (
+                "cancel_reciprocal_product",
+                Expr.multiply(reciprocal(x), x),
+                c(1),
+                ("共通因子が定義され、非ゼロである",),
+            ),
+        )
+        for rule, target, result, conditions in cases:
+            with self.subTest(rule=rule, target=target):
+                source = Expr.add(c(5), Expr.multiply(c(2), target))
+                trace = execute_plan(
+                    source, (RuleRequest("arithmetic." + rule, (1, 1)),)
+                )
+                step = trace.steps[0]
+                self.assertIs(step.input_expr, source)
+                self.assertEqual(
+                    step.output_expr, Expr.add(c(5), Expr.multiply(c(2), result))
+                )
+                self.assertEqual(step.expression_path, (1, 1))
+                self.assertEqual(step.conditions, conditions)
+                self.assertEqual(
+                    step.verification,
+                    VerificationStatus.CONDITIONAL
+                    if conditions
+                    else VerificationStatus.UNVERIFIED,
+                )
+
+    def test_reciprocal_plan_uses_updated_expression(self):
+        c = Expr.constant
+        source = Expr.add(c(5), Expr.power(Expr.multiply(c(-1), c(4)), c(-1)))
+        trace = execute_plan(
+            source,
+            (
+                RuleRequest("arithmetic.extract_reciprocal_sign", (1,)),
+                RuleRequest("arithmetic.fold_reciprocal", (1, 1)),
+            ),
+        )
+        self.assertEqual(trace.steps[1].input_expr, trace.steps[0].output_expr)
+        self.assertEqual(
+            trace.steps[1].output_expr,
+            Expr.add(c(5), Expr.multiply(c(-1), c(Fraction(1, 4)))),
+        )
+
+    def test_reciprocal_plans_reject_invalid_targets(self):
+        c = Expr.constant
+        x, y = Expr.symbol("x"), Expr.symbol("y")
+
+        def reciprocal(value):
+            return Expr.power(value, c(-1))
+
+        cases = (
+            ("fold_reciprocal", reciprocal(c(0))),
+            ("fold_reciprocal", reciprocal(x)),
+            ("extract_reciprocal_sign", reciprocal(Expr.multiply(c(-1), c(0)))),
+            ("extract_reciprocal_sign", reciprocal(Expr.multiply(x, y))),
+            ("remove_double_reciprocal", reciprocal(reciprocal(c(0)))),
+            ("remove_double_reciprocal", reciprocal(x)),
+            ("cancel_reciprocal_product", Expr.multiply(c(0), reciprocal(c(0)))),
+            ("cancel_reciprocal_product", Expr.multiply(x, reciprocal(y))),
+        )
+        for rule, target in cases:
+            with self.subTest(rule=rule, target=target), self.assertRaises(ValueError):
+                execute_plan(target, (RuleRequest("arithmetic." + rule),))
+        for rule in (
+            "fold_reciprocal",
+            "extract_reciprocal_sign",
+            "remove_double_reciprocal",
+            "cancel_reciprocal_product",
+        ):
+            for path in ((-1,), (True,), [0], (9,)):
+                with self.subTest(rule=rule, path=path), self.assertRaises(ValueError):
+                    execute_plan(x, (RuleRequest("arithmetic." + rule, path),))
+
     def test_invalid_requests_and_rule_errors(self):
         source = Expr.power(Expr.constant(2), Expr.constant(Fraction(1, 2)))
         with self.assertRaises(ValueError):
