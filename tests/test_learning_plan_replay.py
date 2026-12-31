@@ -52,3 +52,16 @@ class ReplayTests(unittest.TestCase):
         loop = replace(step, output_expr=step.input_expr)
         with self.assertRaisesRegex(ValueError, "64"):
             validate_trace_replay(CalculationTrace((loop,) * 65))
+
+    def test_deep_output_uses_iterative_comparison(self):
+        c = Expr.constant
+        source = Expr.add(c(1), c(2))
+        for _ in range(400):
+            source = Expr.add(source, c(0))
+        trace = execute_plan(
+            source, (RuleRequest("arithmetic.add_constants", (0,) * 400),)
+        )
+        self.assertIsNone(validate_trace_replay(trace))
+        altered = replace(trace.steps[0], output_expr=c(9))
+        with self.assertRaises(ValueError):
+            validate_trace_replay(CalculationTrace((altered,)))

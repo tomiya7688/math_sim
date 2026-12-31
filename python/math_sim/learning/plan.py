@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .expression import Expr, ExpressionContext
+from .expression import Expr, ExpressionContext, same_expression
 from .rules import (
     cancel_reciprocal_product,
     collect_additive_constants,
@@ -134,7 +134,7 @@ def validate_trace_replay(trace: CalculationTrace) -> None:
             raise ValueError(f"rule cannot be replayed at step {index}") from exc
         if (
             replayed.rule_id != step.rule_id
-            or replayed.output_expr != step.output_expr
+            or not same_expression(replayed.output_expr, step.output_expr)
             or replayed.conditions != step.conditions
         ):
             raise ValueError(f"replayed rule differs at step {index}")
