@@ -82,6 +82,19 @@ class TraceAssessmentTests(unittest.TestCase):
         )
         self.assertIs(result.status, AssessmentStatus.INCOMPLETE)
 
+    def test_incomplete_trace_preserves_conditions(self):
+        c = Expr.constant
+        source = Expr.add(Expr.power(Expr.symbol("x"), c(0)), c(2))
+        trace = execute_plan(
+            source, (RuleRequest("arithmetic.remove_power_zero", (0,)),)
+        )
+        result = assess_trace(
+            trace, expected_input=source, expected_output=c(3), expected_context=None
+        )
+        self.assertIs(result.status, AssessmentStatus.INCOMPLETE)
+        self.assertEqual(result.conditions, trace.steps[0].conditions)
+        self.assertTrue(result.conditions)
+
     def test_forged_step_and_wrong_anchors_are_invalid(self):
         c = Expr.constant
         source = Expr.add(c(1), c(2))

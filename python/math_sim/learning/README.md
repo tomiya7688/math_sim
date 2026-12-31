@@ -183,7 +183,8 @@ print(assessment.status)
 
 状態は `MATCHED`、`CONDITIONAL`、`UNVERIFIED`、`INVALID`、`INCOMPLETE` を区別する。
 再実行または入力・文脈の照合に失敗した場合は `INVALID`、再実行できても出力が
-期待式に一致しない場合は `INCOMPLETE` となる。条件付きステップは条件が成立することを
+期待式に一致しない場合は `INCOMPLETE` となり、適用済みステップの条件を保持する。
+条件付きステップは条件が成立することを
 別途確認する必要があり、未検証ステップも含めて一般的な証明として扱わない。
 現行規則は VERIFIED を生成しないため、現在 MATCHED には到達しない。
 全ステップが検証済みの場合に限り `MATCHED` となる。

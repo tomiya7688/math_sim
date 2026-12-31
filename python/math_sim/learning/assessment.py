@@ -63,13 +63,13 @@ def assess_trace(
         )
     except ValueError as exc:
         return TraceAssessment(AssessmentStatus.INVALID, (), str(exc))
-    if not same_expression(trace.steps[-1].output_expr, expected_output):
-        return TraceAssessment(
-            AssessmentStatus.INCOMPLETE, (), "Target expression not reached."
-        )
     conditions = tuple(
         dict.fromkeys(c for step in trace.steps for c in step.conditions)
     )
+    if not same_expression(trace.steps[-1].output_expr, expected_output):
+        return TraceAssessment(
+            AssessmentStatus.INCOMPLETE, conditions, "Target expression not reached."
+        )
     statuses = {step.verification for step in trace.steps}
     if conditions or VerificationStatus.CONDITIONAL in statuses:
         message = "Conditions require confirmation."
