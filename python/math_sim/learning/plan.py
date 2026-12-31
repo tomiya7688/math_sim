@@ -110,3 +110,31 @@ def execute_plan(
         steps.append(step)
         current = step.output_expr
     return CalculationTrace(tuple(steps), context)
+
+
+# {
+#   責務: [validate_trace_replay: 規則の再実行で変形と条件を照合する],
+#   処理: [1: 各規則を入力式と位置に再適用する, 2: 出力と条件を照合する],
+#   引数: [trace: 照合するトレース],
+#   戻り値: [], エラー: [未対応規則または照合不一致]
+# }
+def validate_trace_replay(trace: CalculationTrace) -> None:
+    """Check recorded transformations against the supported rule implementations."""
+    if not isinstance(trace, CalculationTrace):
+        raise TypeError("trace must be a CalculationTrace")
+    if len(trace.steps) > _MAX_STEPS:
+        raise ValueError("a trace must contain at most 64 steps")
+    for index, step in enumerate(trace.steps):
+        rule = _RULES.get(step.rule_id)
+        if rule is None:
+            raise ValueError(f"unsupported rule at step {index}")
+        try:
+            replayed = rule(step.input_expr, step.expression_path)
+        except ValueError as exc:
+            raise ValueError(f"rule cannot be replayed at step {index}") from exc
+        if (
+            replayed.rule_id != step.rule_id
+            or replayed.output_expr != step.output_expr
+            or replayed.conditions != step.conditions
+        ):
+            raise ValueError(f"replayed rule differs at step {index}")
