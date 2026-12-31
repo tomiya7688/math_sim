@@ -155,4 +155,8 @@ assert trace.steps[-1].output_expr == Expr.constant(5)
 期待式の型が不正なら TypeError、式が一致しなければ ValueError となる。
 学習課題などで期待式を渡すと、別の式に対するトレースの混入を検出できる。
 
+`expected_context` に `ExpressionContext` を指定すると、定義域、仮定、変換規約、
+束縛変数を照合する。省略時は文脈を照合せず、明示的な `None` は文脈がないことを要求する。
+型が不正なら TypeError、不一致なら ValueError となる。
+
 条件の真偽や一般的な等価性は証明せず、記録された検証状態は変更しない。

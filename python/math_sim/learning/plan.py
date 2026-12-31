@@ -50,6 +50,7 @@ _RULES = {
     "arithmetic.fold_exact_rational_power": fold_exact_rational_power,
 }
 _MAX_STEPS = 64
+_UNSPECIFIED_CONTEXT = object()
 
 
 # {
@@ -115,7 +116,7 @@ def execute_plan(
 # {
 #   責務: [validate_trace_replay: 規則の再実行で変形と条件を照合する],
 #   処理: [1: 各規則を入力式と位置に再適用する, 2: 出力と条件を照合する],
-#   引数: [trace: 照合するトレース, expected_input: 期待する初期式, expected_output: 期待する最終式],
+#   引数: [trace: 照合するトレース, expected_input: 期待する初期式, expected_output: 期待する最終式, expected_context: 期待する解釈条件],
 #   戻り値: [], エラー: [未対応規則または照合不一致]
 # }
 def validate_trace_replay(
@@ -123,10 +124,18 @@ def validate_trace_replay(
     *,
     expected_input: Expr | None = None,
     expected_output: Expr | None = None,
+    expected_context: ExpressionContext | None | object = _UNSPECIFIED_CONTEXT,
 ) -> None:
-    """Check recorded transformations and optional structural endpoint anchors."""
+    """Check transformations and optional endpoint and interpretation anchors."""
     if not isinstance(trace, CalculationTrace):
         raise TypeError("trace must be a CalculationTrace")
+    if expected_context is not _UNSPECIFIED_CONTEXT:
+        if expected_context is not None and not isinstance(
+            expected_context, ExpressionContext
+        ):
+            raise TypeError("expected_context must be an ExpressionContext or None")
+        if trace.context != expected_context:
+            raise ValueError("trace context does not match expected context")
     if len(trace.steps) > _MAX_STEPS:
         raise ValueError("a trace must contain at most 64 steps")
     for name, expected, actual in (
