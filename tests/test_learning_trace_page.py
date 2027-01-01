@@ -5,6 +5,9 @@ from unittest.mock import Mock
 
 try:
     from math_sim.application.learning_trace import LearningTraceCommand
+    from math_sim.learning.assessment import AssessmentStatus, TraceAssessment
+    from math_sim.learning.expression import Expr
+    from math_sim.learning.trace import CalculationStep, CalculationTrace
     from math_sim.ui.learning_trace_page import LearningTracePage
 except ModuleNotFoundError as exc:
     if exc.name not in ("tkinter", "_tkinter"):
@@ -21,10 +24,27 @@ class LearningTracePageTests(unittest.TestCase):
         page.rules = Mock()
         page.rules.get.return_value = rules
         page.output = Mock()
+        page.play_job = None
+        page.after = Mock(return_value="job-1")
+        page.after_cancel = Mock()
         return page
 
     def rendered(self, page):
         return page.output.configure.call_args.kwargs["text"]
+
+    def two_step_result(self):
+        steps = (
+            CalculationStep(
+                "step-one",
+                Expr.add(Expr.constant(2), Expr.constant(3)),
+                Expr.constant(5),
+                (),
+                "説明",
+            ),
+            CalculationStep("step-two", Expr.constant(5), Expr.constant(6), (), "説明"),
+        )
+        assessment = TraceAssessment(AssessmentStatus.UNVERIFIED, (), "message")
+        return Mock(trace=CalculationTrace(steps), assessment=assessment)
 
     def test_first_step_is_shown_after_run(self):
         page = self.make_page('[{"rule_id": "arithmetic.add_constants", "path": []}]')
@@ -79,6 +99,85 @@ class LearningTracePageTests(unittest.TestCase):
         page.show_next()
         self.assertIn("No calculation steps were recorded", self.rendered(page))
         self.assertEqual(page.step_index, 0)
+
+    def test_first_step_returns_to_start_and_stops_play(self):
+        page = self.make_page("[]")
+        page.result = self.two_step_result()
+        page.step_index = 1
+        page.play_job = "job-1"
+        page.show_first()
+        self.assertEqual(page.step_index, 0)
+        self.assertIn("Step 1/2: step-one", self.rendered(page))
+        page.after_cancel.assert_called_once_with("job-1")
+        self.assertIsNone(page.play_job)
+
+    def test_play_advances_to_last_step_and_then_stops(self):
+        page = self.make_page("[]")
+        page.result = self.two_step_result()
+        page.step_index = 0
+        page.start_play()
+        page.after.assert_called_once_with(1200, page._advance_play)
+        self.assertEqual(page.play_job, "job-1")
+        page.after.reset_mock()
+        page._advance_play()
+        self.assertEqual(page.step_index, 1)
+        self.assertIn("Step 2/2: step-two", self.rendered(page))
+        page.after.assert_not_called()
+        self.assertIsNone(page.play_job)
+
+    def test_play_from_last_step_restarts_at_the_beginning(self):
+        page = self.make_page("[]")
+        page.result = self.two_step_result()
+        page.step_index = 1
+        page.start_play()
+        self.assertEqual(page.step_index, 0)
+        page.after.assert_called_once_with(1200, page._advance_play)
+
+    def test_stop_play_cancels_only_pending_jobs(self):
+        page = self.make_page("[]")
+        page.result = self.two_step_result()
+        page.stop_play()
+        page.after_cancel.assert_not_called()
+        page.step_index = 0
+        page.start_play()
+        page.stop_play()
+        page.after_cancel.assert_called_once_with("job-1")
+        self.assertIsNone(page.play_job)
+
+    def test_manual_step_cancels_pending_playback(self):
+        for action in ("show_next", "show_previous"):
+            with self.subTest(action=action):
+                page = self.make_page("[]")
+                page.result = self.two_step_result()
+                page.step_index = 0
+                page.play_job = "job-1"
+                getattr(page, action)()
+                page.after_cancel.assert_called_once_with("job-1")
+                self.assertIsNone(page.play_job)
+
+    def test_first_step_before_run_explains_the_state(self):
+        page = self.make_page("[]")
+        page.result = None
+        page.step_index = 0
+        page.show_first()
+        self.assertIn("Run an exercise first", self.rendered(page))
+
+    def test_play_with_empty_trace_schedules_nothing(self):
+        page = self.make_page("[]")
+        page.result = Mock(trace=Mock(steps=()), assessment=Mock())
+        page.step_index = 0
+        page.start_play()
+        self.assertIn("No calculation steps were recorded", self.rendered(page))
+        page.after.assert_not_called()
+        self.assertIsNone(page.play_job)
+
+    def test_play_without_result_explains_the_state(self):
+        page = self.make_page("[]")
+        page.result = None
+        page.step_index = 0
+        page.start_play()
+        self.assertIn("Run an exercise first", self.rendered(page))
+        page.after.assert_not_called()
 
     def test_invalid_rule_payloads_are_reported(self):
         for payload in (
