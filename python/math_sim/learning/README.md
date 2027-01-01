@@ -241,7 +241,7 @@ print(assessment.status)
 {"exercise":"addition","rules":[{"rule_id":"arithmetic.add_constants","path":[]}]}
 ```
 
-`addition` は 2 + 3 から 5、`power_zero` は x^0 から 1 を目標とする。
+`addition` は 2 + 3 から 5、`power_zero` は x^0 から 1、`distribution` は 2 * (x + 3) から 2 * x + 6 を目標とする。
 どちらも解釈文脈は `None` で、期待式は課題側の固定値を使う。
 `path` は現在の式における子ノードの添字列で、空配列は根を指す。
 規則は指定順に適用し、対応する規則と適用位置のみを受け付ける。

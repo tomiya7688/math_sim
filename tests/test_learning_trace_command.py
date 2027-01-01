@@ -10,7 +10,8 @@ from math_sim.learning.plan import RuleRequest
 class LearningTraceCommandTests(unittest.TestCase):
     def test_exercise_names_keep_definition_order(self):
         self.assertEqual(
-            LearningTraceCommand().exercise_names(), ("addition", "power_zero")
+            LearningTraceCommand().exercise_names(),
+            ("addition", "power_zero", "distribution"),
         )
 
     def test_addition_preserves_trace_and_unverified_assessment(self):
@@ -28,6 +29,30 @@ class LearningTraceCommandTests(unittest.TestCase):
         )
         self.assertEqual(result.assessment.status, AssessmentStatus.CONDITIONAL)
         self.assertTrue(result.assessment.conditions)
+
+    def test_distribution_exercise_reaches_the_target_in_two_steps(self):
+        result = LearningTraceCommand().execute(
+            "distribution",
+            (
+                RuleRequest("arithmetic.distribute_multiplication"),
+                RuleRequest("arithmetic.multiply_constants", (1,)),
+            ),
+        )
+        self.assertEqual(len(result.trace.steps), 2)
+        self.assertEqual(
+            [step.rule_id for step in result.trace.steps],
+            ["arithmetic.distribute_multiplication", "arithmetic.multiply_constants"],
+        )
+        self.assertEqual(result.assessment.status, AssessmentStatus.UNVERIFIED)
+        self.assertEqual(result.assessment.conditions, ())
+
+    def test_distribution_exercise_rejects_a_partial_plan(self):
+        result = LearningTraceCommand().execute(
+            "distribution",
+            (RuleRequest("arithmetic.distribute_multiplication"),),
+        )
+        self.assertEqual(result.assessment.status, AssessmentStatus.INCOMPLETE)
+        self.assertEqual(len(result.trace.steps), 1)
 
     def test_unknown_exercise_is_rejected(self):
         for exercise in ("unknown", "", None, 3):
