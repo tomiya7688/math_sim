@@ -937,3 +937,52 @@ def fold_exact_rational_power(
         "有理定数の厳密な有理根を使って累乗を計算する",
         expression_path=path,
     )
+
+
+# {
+#   責務: [distribute_multiplication: 和を含む二項積を和へ分配する],
+#   処理: [1: 二項積と一方だけの和を確認する, 2: 各項との積へ展開する, 3: 祖先を再構築して記録する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置または対象構造],
+# }
+def distribute_multiplication(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Distribute one binary product whose single operand is a sum."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.MULTIPLY or len(node.args) != 2:
+        raise ValueError("target must be a binary product")
+    left, right = node.args
+    if left.kind is ExprKind.ADD and right.kind is ExprKind.ADD:
+        raise ValueError("target must contain exactly one sum operand")
+    if left.kind is ExprKind.ADD:
+        # (a + b) * c を a * c と b * c へ分配する
+        terms = tuple(Expr.multiply(term, right) for term in left.args)
+    elif right.kind is ExprKind.ADD:
+        # c * (a + b) を c * a と c * b へ分配する
+        terms = tuple(Expr.multiply(left, term) for term in right.args)
+    else:
+        raise ValueError("target must contain exactly one sum operand")
+    result = Expr(ExprKind.ADD, args=terms)
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.distribute_multiplication",
+        expression,
+        result,
+        (),
+        "積を和へ分配する",
+        expression_path=path,
+    )
