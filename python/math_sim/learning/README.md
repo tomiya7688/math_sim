@@ -242,7 +242,9 @@ print(assessment.status)
 ```
 
 `addition` は 2 + 3 から 5、`power_zero` は x^0 から 1、`distribution` は 2 * (x + 3) から 2 * x + 6 を目標とする。
-どちらも解釈文脈は `None` で、期待式は課題側の固定値を使う。
+いずれも解釈文脈は `None` で、期待式は課題側の固定値を使う。
+`distribution` は `arithmetic.distribute_multiplication` の後に対象位置 `[1]` の
+`arithmetic.multiply_constants` を適用すると目標式に到達する二段階の課題である。
 `path` は現在の式における子ノードの添字列で、空配列は根を指す。
 規則は指定順に適用し、対応する規則と適用位置のみを受け付ける。
 自由な数式文字列の実行や任意の期待式の指定は行わない。
