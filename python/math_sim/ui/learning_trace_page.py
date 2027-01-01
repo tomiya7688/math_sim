@@ -10,18 +10,19 @@ from math_sim.ui import theme
 
 _MAX_RULES = 64
 _DEFAULT_RULES = '[{"rule_id": "arithmetic.add_constants", "path": []}]'
+_PLAY_INTERVAL_MS = 1200
 
 
 # {
 #   責務: [LearningTracePage: 固定課題の途中式を1ステップずつ表示する],
-#   フィールド: [result: 実行結果, step_index: 表示中のステップ位置]
+#   フィールド: [result: 実行結果, step_index: 表示中のステップ位置, play_job: 自動再生の予約]
 # }
 class LearningTracePage(tk.Frame):
     """Run a preset exercise and step through its recorded transformations."""
 
     # {
     #   責務: [__init__: 課題選択・規則入力・ステップ操作を構築する],
-    #   処理: [1: 課題と規則の入力欄を置く, 2: 実行と前後移動のボタンを置く, 3: 表示欄を用意する],
+    #   処理: [1: 課題と規則の入力欄を置く, 2: 実行とステップ操作のボタンを置く, 3: 表示欄を用意する],
     #   引数: [parent: 親ウィジェット, command_factory: 実行コマンドを作る関数],
     #   戻り値: []
     # }
@@ -31,6 +32,7 @@ class LearningTracePage(tk.Frame):
         self.exercise = tk.StringVar(value="addition")
         self.result = None
         self.step_index = 0
+        self.play_job = None
 
         names = tuple(command_factory().exercise_names())
         if names:
@@ -47,8 +49,11 @@ class LearningTracePage(tk.Frame):
         buttons.pack(anchor="w")
         for label, command in (
             ("Run exercise", self.run),
+            ("First step", self.show_first),
             ("Previous step", self.show_previous),
             ("Next step", self.show_next),
+            ("Play", self.start_play),
+            ("Stop", self.stop_play),
         ):
             tk.Button(buttons, text=label, command=command).pack(side="left")
 
@@ -65,6 +70,7 @@ class LearningTracePage(tk.Frame):
     # }
     def run(self):
         """Execute the submitted rules and show the first recorded step."""
+        self.stop_play()
         self.result = None
         self.step_index = 0
         try:
@@ -74,6 +80,66 @@ class LearningTracePage(tk.Frame):
             self.output.configure(text=str(exc))
             return
         self._show_step(0)
+
+    # {
+    #   責務: [show_first: 先頭のステップを表示する],
+    #   処理: [1: 自動再生を止める, 2: 位置を先頭へ戻して表示する],
+    #   引数: [],
+    #   戻り値: []
+    # }
+    def show_first(self):
+        """Show the first recorded step."""
+        self.stop_play()
+        self._show_step(0)
+
+    # {
+    #   責務: [start_play: 一定間隔で次のステップへ進める],
+    #   処理: [1: 実行前や空のトレースは理由を表示して終える, 2: 末尾なら先頭へ戻す, 3: 次の表示を予約する],
+    #   引数: [],
+    #   戻り値: []
+    # }
+    def start_play(self):
+        """Advance one step per interval until the last step or a stop request."""
+        self.stop_play()
+        if self.result is None:
+            self.output.configure(text="Run an exercise first")
+            return
+        if not self.result.trace.steps:
+            self.output.configure(text="No calculation steps were recorded")
+            return
+        if self.step_index >= len(self.result.trace.steps) - 1:
+            # 末尾から再生したときは先頭へ戻して続ける
+            self._show_step(0)
+        self.play_job = self.after(_PLAY_INTERVAL_MS, self._advance_play)
+
+    # {
+    #   責務: [stop_play: 予約済みの自動再生を止める],
+    #   処理: [1: 予約があれば取り消す, 2: 予約を空にする],
+    #   引数: [],
+    #   戻り値: []
+    # }
+    def stop_play(self):
+        """Cancel a pending automatic step without touching the display."""
+        if self.play_job is not None:
+            self.after_cancel(self.play_job)
+            self.play_job = None
+
+    # {
+    #   責務: [_advance_play: 予約した自動再生の1回分を実行する],
+    #   処理: [1: 予約を空にする, 2: 次のステップを表示する, 3: 末尾まで残っていれば次を予約する],
+    #   引数: [],
+    #   戻り値: []
+    # }
+    def _advance_play(self):
+        self.play_job = None
+        if self.result is None:
+            return
+        steps = self.result.trace.steps
+        if self.step_index >= len(steps) - 1:
+            return
+        self._show_step(self.step_index + 1)
+        if self.result is not None and self.step_index < len(steps) - 1:
+            self.play_job = self.after(_PLAY_INTERVAL_MS, self._advance_play)
 
     # {
     #   責務: [show_previous: 1つ前のステップを表示する],
