@@ -143,22 +143,24 @@ class LearningTracePage(tk.Frame):
 
     # {
     #   責務: [show_previous: 1つ前のステップを表示する],
-    #   処理: [1: 現在位置を1つ戻して表示する],
+    #   処理: [1: 自動再生を止める, 2: 現在位置を1つ戻して表示する],
     #   引数: [],
     #   戻り値: []
     # }
     def show_previous(self):
         """Show the step before the current one."""
+        self.stop_play()
         self._show_step(self.step_index - 1)
 
     # {
     #   責務: [show_next: 1つ後のステップを表示する],
-    #   処理: [1: 現在位置を1つ進めて表示する],
+    #   処理: [1: 自動再生を止める, 2: 現在位置を1つ進めて表示する],
     #   引数: [],
     #   戻り値: []
     # }
     def show_next(self):
         """Show the step after the current one."""
+        self.stop_play()
         self._show_step(self.step_index + 1)
 
     # {

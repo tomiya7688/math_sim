@@ -144,6 +144,33 @@ class LearningTracePageTests(unittest.TestCase):
         page.after_cancel.assert_called_once_with("job-1")
         self.assertIsNone(page.play_job)
 
+    def test_manual_step_cancels_pending_playback(self):
+        for action in ("show_next", "show_previous"):
+            with self.subTest(action=action):
+                page = self.make_page("[]")
+                page.result = self.two_step_result()
+                page.step_index = 0
+                page.play_job = "job-1"
+                getattr(page, action)()
+                page.after_cancel.assert_called_once_with("job-1")
+                self.assertIsNone(page.play_job)
+
+    def test_first_step_before_run_explains_the_state(self):
+        page = self.make_page("[]")
+        page.result = None
+        page.step_index = 0
+        page.show_first()
+        self.assertIn("Run an exercise first", self.rendered(page))
+
+    def test_play_with_empty_trace_schedules_nothing(self):
+        page = self.make_page("[]")
+        page.result = Mock(trace=Mock(steps=()), assessment=Mock())
+        page.step_index = 0
+        page.start_play()
+        self.assertIn("No calculation steps were recorded", self.rendered(page))
+        page.after.assert_not_called()
+        self.assertIsNone(page.play_job)
+
     def test_play_without_result_explains_the_state(self):
         page = self.make_page("[]")
         page.result = None
