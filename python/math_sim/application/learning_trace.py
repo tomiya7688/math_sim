@@ -11,6 +11,10 @@ from math_sim.learning.trace import CalculationTrace
 _PRESET_EXERCISES = {
     "addition": (Expr.add(Expr.constant(2), Expr.constant(3)), Expr.constant(5)),
     "power_zero": (Expr.power(Expr.symbol("x"), Expr.constant(0)), Expr.constant(1)),
+    "distribution": (
+        Expr.multiply(Expr.constant(2), Expr.add(Expr.symbol("x"), Expr.constant(3))),
+        Expr.add(Expr.multiply(Expr.constant(2), Expr.symbol("x")), Expr.constant(6)),
+    ),
 }
 
 
