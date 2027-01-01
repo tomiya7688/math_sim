@@ -815,6 +815,12 @@ class LikeTermsTests(unittest.TestCase):
         self.assertEqual(cancelled.output_expr, Expr.add(c(0), y))
         single = combine_like_terms(Expr.add(x, x))
         self.assertEqual(single.output_expr, Expr.multiply(c(2), x))
+        mixed = combine_like_terms(
+            Expr.add(
+                Expr.multiply(x, c(2)), Expr.multiply(x, c(3)), Expr.multiply(c(4), x)
+            )
+        )
+        self.assertEqual(mixed.output_expr, Expr.multiply(x, c(9)))
         nested = Expr.multiply(
             Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(3), x)), y
         )
