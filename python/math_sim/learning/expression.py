@@ -227,3 +227,72 @@ def same_expression(left: Expr, right: Expr) -> bool:
         seen.add(pair)
         pending.extend(zip(a.args, b.args))
     return True
+
+
+# {
+#   責務: [format_expression: 式を読みやすい一行の表記にする],
+#   処理: [1: 定数と記号をそのまま表記する, 2: 演算を子の表記から組み立てる],
+#   引数: [expression: 表記する式],
+#   戻り値: [式の表記], エラー: [式でない入力はTypeError]
+# }
+def format_expression(expression: Expr) -> str:
+    """Render an expression tree as one readable line.
+
+    The walk is iterative, so expression depth does not consume the Python call
+    stack. The returned text is proportional to the expression size and is not
+    bounded here; callers that display it are responsible for their own limits.
+    """
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    pending = [(expression, False)]
+    rendered: list[str] = []
+    while pending:
+        node, expanded = pending.pop()
+        if node.kind is ExprKind.CONSTANT or node.kind is ExprKind.SYMBOL:
+            rendered.append(str(node.value))
+        elif not expanded:
+            # 子を左から評価できるよう逆順に積む
+            pending.append((node, True))
+            pending.extend((child, False) for child in reversed(node.args))
+        elif node.kind is ExprKind.POWER:
+            exponent = rendered.pop()
+            base = rendered.pop()
+            base_node, exponent_node = node.args
+            rendered.append(
+                f"{_operand_text(base, base_node, ExprKind.POWER)}"
+                f"^{_operand_text(exponent, exponent_node, ExprKind.POWER)}"
+            )
+        elif node.kind is ExprKind.ADD:
+            parts = [rendered.pop() for _ in node.args][::-1]
+            rendered.append("(" + " + ".join(parts) + ")")
+        else:
+            parts = [rendered.pop() for _ in node.args][::-1]
+            parts = [
+                _operand_text(text, child, ExprKind.MULTIPLY)
+                for text, child in zip(parts, node.args)
+            ]
+            rendered.append("(" + " * ".join(parts) + ")")
+    return rendered[0]
+
+
+# {
+#   責務: [_operand_text: 結合の曖昧さを避ける括弧を子の表記に足す],
+#   処理: [1: 累乗の累乗に括弧を付ける, 2: 負数と分数の定数に括弧を付ける],
+#   引数: [text: 子の表記, node: 子の式, parent_kind: 親の演算種別],
+#   戻り値: [括弧を補った表記]
+# }
+def _operand_text(text: str, node: Expr, parent_kind: ExprKind) -> str:
+    if node.kind is ExprKind.POWER:
+        # (x^2)^3 と x^(2^3) を区別する
+        return f"({text})" if parent_kind is ExprKind.POWER else text
+    if node.kind is ExprKind.CONSTANT and parent_kind in (
+        ExprKind.POWER,
+        ExprKind.MULTIPLY,
+    ):
+        value = node.value
+        if isinstance(value, Fraction):
+            if value.denominator != 1 or value < 0:
+                return f"({text})"
+        elif value < 0:
+            return f"({text})"
+    return text

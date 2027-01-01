@@ -223,7 +223,8 @@ print(assessment.status)
 ## 学習評価 CLI
 
 `python -m math_sim.learning_assessment_cli` は標準入力の JSON から課題名と
-適用規則の列を読み、共通の学習評価結果を JSON で標準出力へ返す。
+適用規則の列を読み、`LearningTraceCommand` で実行して
+共通の学習評価結果を JSON で標準出力へ返す。
 例えば次の JSON を標準入力に渡す。
 
 ```json
@@ -240,3 +241,25 @@ print(assessment.status)
 `conditional` は条件の確認が必要で、`unverified` は規則の検証が未完了である。
 どちらも証明済みとして表示しない。入力 JSON や規則の指定が不正な場合は
 標準エラーへ理由を出力し、非ゼロで終了する。
+
+## 学習トレースの表示
+
+`math_sim.application.learning_trace.LearningTraceCommand` は固定課題に規則列を適用し、
+途中式と照合結果をまとめて返す。`exercise_names()` は選択できる課題名を定義順に返す。
+`execute(exercise, requests)` は `LearningTraceResult` を返し、`trace` に実行した途中式、
+`assessment` に `AssessLearningTraceCommand` と同じ照合結果を保持する。
+未知の課題は ValueError、規則列の型が不正な場合は TypeError となる。
+課題の期待式は CLI と同じくこのコマンドが保持し、呼出側は指定しない。
+
+GUI の Learning Trace は `python/math_sim/ui/learning_trace_page.py` が担当し、
+課題の選択、規則の JSON 配列の入力、実行、前後のステップ移動を提供する。
+表示は 1 ステップずつで、規則 ID、適用位置、変形前後の式、前提条件、検証状態、
+説明、照合状態、未解決条件を示す。
+式の表記には `math_sim.learning.expression.format_expression` を使う。
+定数と記号はそのまま、加算と乗算は子の表記を括弧で囲んで並べ、
+累乗は基底と指数を `^` で結ぶ。累乗の基底または指数が累乗のときは括弧を付けて
+`(x^2)^3` と `x^(2^3)` を区別し、累乗と乗算の負数・分数の定数にも括弧を付ける。
+式でない入力は TypeError となる。走査は反復なので式の深さで再帰上限に達しないが、
+出力の長さは式の大きさに比例し、上限は設けない。
+画面はファイルへ保存せず、計算も再実行しない。
+入力が不正な場合は以前の結果を破棄し、理由を表示する。

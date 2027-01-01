@@ -22,6 +22,8 @@ TEST_PATTERNS = (
     "test_learning_assessment.py",
     "test_learning_assessment_command.py",
     "test_learning_assessment_cli.py",
+    "test_learning_trace_command.py",
+    "test_learning_trace_page.py",
     "test_registry.py",
     "test_catalog.py",
     "test_search.py",

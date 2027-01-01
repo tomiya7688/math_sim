@@ -4,7 +4,12 @@ import unittest
 from dataclasses import FrozenInstanceError
 from fractions import Fraction
 
-from math_sim.learning.expression import Expr, ExpressionContext, ExprKind
+from math_sim.learning.expression import (
+    Expr,
+    ExpressionContext,
+    ExprKind,
+    format_expression,
+)
 
 
 # {
@@ -65,6 +70,67 @@ class ExpressionTests(unittest.TestCase):
         ):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 ExpressionContext(**kwargs)
+
+    # {
+    #   責務: [test_format_expression: 式の表記を確認する],
+    #   処理: [1: 定数と記号を確認する, 2: 演算と入れ子の表記を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_format_expression(self):
+        x = Expr.symbol("x")
+        self.assertEqual(format_expression(Expr.constant(Fraction(1, 2))), "1/2")
+        self.assertEqual(format_expression(x), "x")
+        self.assertEqual(
+            format_expression(Expr.add(Expr.constant(2), Expr.constant(3))), "(2 + 3)"
+        )
+        self.assertEqual(format_expression(Expr.power(x, Expr.constant(0))), "x^0")
+        self.assertEqual(
+            format_expression(
+                Expr.multiply(
+                    Expr.add(x, Expr.constant(1)), Expr.power(x, Expr.constant(2))
+                )
+            ),
+            "((x + 1) * x^2)",
+        )
+        with self.assertRaises(TypeError):
+            format_expression("x")
+
+    # {
+    #   責務: [test_format_expression_handles_deep_expressions: 深い式を再帰なしで表記する],
+    #   処理: [1: 1200 段の式を作る, 2: 表記が末尾まで得られることを確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_format_expression_handles_deep_expressions(self):
+        expression = Expr.symbol("x")
+        for _ in range(1200):
+            expression = Expr.power(expression, Expr.constant(2))
+        text = format_expression(expression)
+        self.assertTrue(text.startswith("("))
+        self.assertTrue(text.endswith(")^2"))
+        self.assertEqual(text.count("^2"), 1200)
+        self.assertGreater(len(text), 1200)
+
+    # {
+    #   責務: [test_format_expression_keeps_association: 括弧の曖昧さを残さない],
+    #   処理: [1: 累乗の入れ子を区別する, 2: 負数と分数に括弧を付ける],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_format_expression_keeps_association(self):
+        x = Expr.symbol("x")
+        left = Expr.power(Expr.power(x, Expr.constant(2)), Expr.constant(3))
+        right = Expr.power(x, Expr.power(Expr.constant(2), Expr.constant(3)))
+        self.assertEqual(format_expression(left), "(x^2)^3")
+        self.assertEqual(format_expression(right), "x^(2^3)")
+        negative = Expr.power(Expr.constant(-2), Expr.constant(2))
+        self.assertEqual(format_expression(negative), "(-2)^2")
+        half = Expr.power(Expr.constant(Fraction(1, 2)), Expr.constant(2))
+        self.assertEqual(format_expression(half), "(1/2)^2")
+        negative_half = Expr.power(Expr.constant(Fraction(-1, 2)), Expr.constant(2))
+        self.assertEqual(format_expression(negative_half), "(-1/2)^2")
+        self.assertEqual(
+            format_expression(Expr.multiply(Expr.constant(-1), x)), "((-1) * x)"
+        )
+        self.assertEqual(format_expression(Expr.power(x, Expr.constant(0))), "x^0")
 
 
 if __name__ == "__main__":
