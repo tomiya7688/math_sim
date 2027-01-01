@@ -1041,6 +1041,7 @@ def combine_like_terms(expression: Expr, path: tuple[int, ...] = ()) -> Calculat
     parts = [_summand_parts(term) for term in summands]
     combined = [False] * len(parts)
     terms = []
+    conditions = []
     for index, (coefficient, rest, side) in enumerate(parts):
         if combined[index]:
             continue
@@ -1062,7 +1063,9 @@ def combine_like_terms(expression: Expr, path: tuple[int, ...] = ()) -> Calculat
         if members == 0:
             terms.append(summands[index])
         elif total == 0:
+            # 相殺で式が消えるため、その式が定義されていることを条件に残す
             terms.append(Expr.constant(0))
+            conditions.append("相殺した式が定義されている")
         elif total == 1:
             terms.append(rest)
         elif side == "right":
@@ -1076,11 +1079,15 @@ def combine_like_terms(expression: Expr, path: tuple[int, ...] = ()) -> Calculat
         args = list(parent.args)
         args[index] = result
         result = Expr(parent.kind, parent.value, tuple(args))
+    verification = (
+        VerificationStatus.CONDITIONAL if conditions else VerificationStatus.UNVERIFIED
+    )
     return CalculationStep(
         "arithmetic.combine_like_terms",
         expression,
         result,
-        (),
+        tuple(conditions),
         "同類項をまとめる",
+        verification,
         expression_path=path,
     )

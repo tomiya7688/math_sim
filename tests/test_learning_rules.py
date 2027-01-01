@@ -813,6 +813,9 @@ class LikeTermsTests(unittest.TestCase):
             Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(-2), x), y)
         )
         self.assertEqual(cancelled.output_expr, Expr.add(c(0), y))
+        # 相殺で式が消えるため、定義条件を残して条件付きとする
+        self.assertEqual(cancelled.conditions, ("相殺した式が定義されている",))
+        self.assertEqual(cancelled.verification, VerificationStatus.CONDITIONAL)
         single = combine_like_terms(Expr.add(x, x))
         self.assertEqual(single.output_expr, Expr.multiply(c(2), x))
         mixed = combine_like_terms(
@@ -843,6 +846,8 @@ class LikeTermsTests(unittest.TestCase):
             Expr.add(x, c(2), c(3)),
             Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(2), y)),
             Expr.power(Expr.add(x, x), c(2)),
+            # 三因子以上の積は項全体を構造で比較するため、まとめない
+            Expr.add(Expr.multiply(c(2), x, y), Expr.multiply(c(3), x, y)),
         ):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 combine_like_terms(source)
