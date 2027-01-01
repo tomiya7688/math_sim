@@ -41,6 +41,16 @@ _PRESET_EXERCISES = {
             RuleRequest("arithmetic.multiply_constants", (1,)),
         ),
     ),
+    "factor": (
+        Expr.add(Expr.multiply(Expr.constant(4), Expr.symbol("x")), Expr.constant(6)),
+        Expr.multiply(
+            Expr.constant(2),
+            Expr.add(
+                Expr.multiply(Expr.constant(2), Expr.symbol("x")), Expr.constant(3)
+            ),
+        ),
+        (RuleRequest("arithmetic.factor_common_constant"),),
+    ),
 }
 
 

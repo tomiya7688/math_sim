@@ -856,3 +856,112 @@ class LikeTermsTests(unittest.TestCase):
                 combine_like_terms(Expr.add(x, x), path)
         with self.assertRaises(TypeError):
             combine_like_terms("x")
+
+
+# {
+#   責務: [FactorCommonTests: 共通の定数因数をくくり出す変形と拒否条件を検査する],
+#   フィールド: [],
+# }
+class FactorCommonTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 最大公約数の因数をくくり出し、残りの項を保つ],
+    #   処理: [1: 整数係数と分数係数をくくる, 2: 負の先頭係数と入れ子の和を扱う],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import factor_common_constant
+
+        x, y, c = Expr.symbol("x"), Expr.symbol("y"), Expr.constant
+        step = factor_common_constant(Expr.add(Expr.multiply(c(4), x), c(6)))
+        self.assertEqual(step.rule_id, "arithmetic.factor_common_constant")
+        self.assertEqual(
+            step.output_expr,
+            Expr.multiply(c(2), Expr.add(Expr.multiply(c(2), x), c(3))),
+        )
+        self.assertEqual(step.conditions, ())
+        self.assertEqual(step.verification, VerificationStatus.UNVERIFIED)
+        fractions = factor_common_constant(
+            Expr.add(
+                Expr.multiply(c(Fraction(1, 2)), x),
+                Expr.multiply(c(Fraction(1, 3)), y),
+            )
+        )
+        self.assertEqual(
+            fractions.output_expr,
+            Expr.multiply(
+                c(Fraction(1, 6)),
+                Expr.add(Expr.multiply(c(3), x), Expr.multiply(c(2), y)),
+            ),
+        )
+        negative = factor_common_constant(Expr.add(Expr.multiply(c(-2), x), c(-4)))
+        self.assertEqual(
+            negative.output_expr,
+            Expr.multiply(c(-2), Expr.add(x, c(2))),
+        )
+        nested = factor_common_constant(
+            Expr.add(Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(4), y)), c(6))
+        )
+        self.assertEqual(
+            nested.output_expr,
+            Expr.multiply(c(2), Expr.add(x, Expr.multiply(c(2), y), c(3))),
+        )
+        inside = factor_common_constant(
+            Expr.multiply(Expr.add(Expr.multiply(c(4), x), c(6)), y), (0,)
+        )
+        self.assertEqual(inside.expression_path, (0,))
+        self.assertEqual(
+            inside.output_expr,
+            Expr.multiply(
+                Expr.multiply(c(2), Expr.add(Expr.multiply(c(2), x), c(3))),
+                y,
+            ),
+        )
+        wrapped = factor_common_constant(
+            Expr.multiply(c(3), Expr.add(Expr.multiply(c(4), x), c(6))), (1,)
+        )
+        self.assertEqual(
+            wrapped.output_expr,
+            Expr.multiply(
+                c(3), Expr.multiply(c(2), Expr.add(Expr.multiply(c(2), x), c(3)))
+            ),
+        )
+        deep = factor_common_constant(
+            Expr.add(
+                Expr.add(
+                    Expr.add(Expr.multiply(c(2), x), c(4)), Expr.multiply(c(6), y)
+                ),
+                c(8),
+            )
+        )
+        self.assertEqual(
+            deep.output_expr,
+            Expr.multiply(c(2), Expr.add(x, c(2), Expr.multiply(c(3), y), c(4))),
+        )
+
+    # {
+    #   責務: [test_reject_invalid: 共通因数のない和と不正な対象を拒否する],
+    #   処理: [1: 対象構造と位置の誤りを確認する], 引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import factor_common_constant
+
+        x, y, c = Expr.symbol("x"), Expr.symbol("y"), Expr.constant
+        for source in (
+            x,
+            Expr.multiply(c(2), x),
+            Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(3), y)),
+            Expr.add(Expr.multiply(c(2), x), c(3)),
+            Expr.add(c(0), c(0)),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                factor_common_constant(source)
+        for path in ((-1,), (True,), (1,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                factor_common_constant(Expr.add(Expr.multiply(c(4), x), c(6)), path)
+        # 位置は妥当だが対象が和でない場合も拒否する
+        with self.assertRaises(ValueError):
+            factor_common_constant(
+                Expr.multiply(Expr.add(Expr.multiply(c(4), x), c(6)), y), (1,)
+            )
+        with self.assertRaises(TypeError):
+            factor_common_constant("x")
