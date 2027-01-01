@@ -4,6 +4,7 @@ import unittest
 
 from math_sim.application.learning_trace import LearningTraceCommand
 from math_sim.learning.assessment import AssessmentStatus
+from math_sim.learning.expression import Expr
 from math_sim.learning.plan import RuleRequest
 
 
@@ -11,8 +12,53 @@ class LearningTraceCommandTests(unittest.TestCase):
     def test_exercise_names_keep_definition_order(self):
         self.assertEqual(
             LearningTraceCommand().exercise_names(),
-            ("addition", "power_zero", "distribution"),
+            ("addition", "power_zero", "distribution", "like_terms"),
         )
+
+    def test_like_terms_exercise_reaches_the_target_in_three_steps(self):
+        command = LearningTraceCommand()
+        result = command.execute("like_terms", command.default_requests("like_terms"))
+        self.assertEqual(len(result.trace.steps), 3)
+        self.assertEqual(
+            [step.rule_id for step in result.trace.steps],
+            [
+                "arithmetic.distribute_multiplication",
+                "arithmetic.combine_like_terms",
+                "arithmetic.multiply_constants",
+            ],
+        )
+        self.assertEqual(
+            result.trace.steps[2].output_expr,
+            Expr.add(
+                Expr.multiply(Expr.constant(6), Expr.symbol("x")), Expr.constant(6)
+            ),
+        )
+        self.assertEqual(result.assessment.status, AssessmentStatus.UNVERIFIED)
+
+    def test_default_requests_solve_every_preset(self):
+        command = LearningTraceCommand()
+        for exercise in command.exercise_names():
+            with self.subTest(exercise=exercise):
+                source, target = command.expected_expressions(exercise)
+                result = command.execute(exercise, command.default_requests(exercise))
+                self.assertEqual(result.trace.steps[0].input_expr, source)
+                self.assertEqual(result.trace.steps[-1].output_expr, target)
+                self.assertIn(
+                    result.assessment.status,
+                    (AssessmentStatus.UNVERIFIED, AssessmentStatus.CONDITIONAL),
+                )
+
+    def test_expected_expressions_reject_unknown_exercises(self):
+        command = LearningTraceCommand()
+        for exercise in ("unknown", "", None, 3):
+            with self.subTest(exercise=exercise), self.assertRaises(ValueError):
+                command.expected_expressions(exercise)
+
+    def test_default_requests_reject_unknown_exercises(self):
+        command = LearningTraceCommand()
+        for exercise in ("unknown", "", None, 3):
+            with self.subTest(exercise=exercise), self.assertRaises(ValueError):
+                command.default_requests(exercise)
 
     def test_addition_preserves_trace_and_unverified_assessment(self):
         result = LearningTraceCommand().execute(

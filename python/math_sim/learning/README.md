@@ -255,10 +255,14 @@ print(assessment.status)
 {"exercise":"addition","rules":[{"rule_id":"arithmetic.add_constants","path":[]}]}
 ```
 
-`addition` は 2 + 3 から 5、`power_zero` は x^0 から 1、`distribution` は 2 * (x + 3) から 2 * x + 6 を目標とする。
+`addition` は 2 + 3 から 5、`power_zero` は x^0 から 1、`distribution` は 2 * (x + 3) から 2 * x + 6、
+`like_terms` は 2 * (x + 3) + 4 * x から 6 * x + 6 を目標とする。
 いずれも解釈文脈は `None` で、期待式は課題側の固定値を使う。
 `distribution` は `arithmetic.distribute_multiplication` の後に対象位置 `[1]` の
 `arithmetic.multiply_constants` を適用すると目標式に到達する二段階の課題である。
+`like_terms` は `arithmetic.distribute_multiplication` を位置 `[0]`、`arithmetic.combine_like_terms` を根、
+`arithmetic.multiply_constants` を位置 `[1]` へ順に適用する三段階の課題である。
+各課題は目標まで解く既定の規則列を持ち、`default_requests(exercise)` で取り出せる。
 `path` は現在の式における子ノードの添字列で、空配列は根を指す。
 規則は指定順に適用し、対応する規則と適用位置のみを受け付ける。
 自由な数式文字列の実行や任意の期待式の指定は行わない。
@@ -274,11 +278,15 @@ print(assessment.status)
 途中式と照合結果をまとめて返す。`exercise_names()` は選択できる課題名を定義順に返す。
 `execute(exercise, requests)` は `LearningTraceResult` を返し、`trace` に実行した途中式、
 `assessment` に `AssessLearningTraceCommand` と同じ照合結果を保持する。
+`default_requests(exercise)` は課題を目標まで解く既定の規則列を返す。
+`expected_expressions(exercise)` は開始式と目標式の組を返す。
 未知の課題は ValueError、規則列の型が不正な場合は TypeError となる。
 課題の期待式は CLI と同じくこのコマンドが保持し、呼出側は指定しない。
 
 GUI の Learning Trace は `python/math_sim/ui/learning_trace_page.py` が担当し、
 課題の選択、規則の JSON 配列の入力、実行、前後と先頭への移動、自動再生と停止を提供する。
+課題を選ぶと目標式を表示し、既定の規則列を入力欄へ入れる。
+入力欄が空のまま実行した場合も既定の規則列を使う。
 自動再生は 1200 ミリ秒ごとに次のステップへ進み、末尾のステップで止まる。
 末尾から再生したときは先頭へ戻ってから進み、Stop は予約済みの表示だけを取り消す。
 実行や移動の前に自動再生は取り消す。

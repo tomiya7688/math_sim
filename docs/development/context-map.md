@@ -70,4 +70,4 @@ Holm 補正の GUI・CLI は `DataHolmAdjustmentCommand` を使用する。明�
 
 ## 学習トレースの表示
 
-GUI の Learning Trace は固定課題（`addition`、`power_zero`、`distribution`）へ規則の JSON 配列を適用し、途中式を1ステップずつ表示する。実行は `application/learning_trace.py` の `LearningTraceCommand`、照合は `AssessLearningTraceCommand` を使う。JSON CLI の `python -m math_sim.learning_assessment_cli` も同じコマンドを使う。画面は前後移動・先頭へ戻る・自動再生と停止を提供し、結果をファイルへ保存しない。検証は `tests/test_learning_trace_page.py`、`tests/test_learning_trace_command.py`、`tests/test_learning_assessment_cli.py` と共通 Python テストランナーを使う。
+GUI の Learning Trace は固定課題（`addition`、`power_zero`、`distribution`、`like_terms`）へ規則の JSON 配列を適用し、途中式を1ステップずつ表示する。課題を選ぶと `LearningTraceCommand.expected_expressions()` の目標式を表示し、`default_requests()` の既定の規則列を入力欄へ入れ、入力欄が空のまま実行した場合も既定の規則列を使う。実行は `application/learning_trace.py` の `LearningTraceCommand`、照合は `AssessLearningTraceCommand` を使う。JSON CLI の `python -m math_sim.learning_assessment_cli` も同じコマンドを使う。画面は前後移動・先頭へ戻る・自動再生と停止を提供し、結果をファイルへ保存しない。検証は `tests/test_learning_trace_page.py`、`tests/test_learning_trace_command.py`、`tests/test_learning_assessment_cli.py` と共通 Python テストランナーを使う。
