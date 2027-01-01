@@ -9,8 +9,23 @@ from math_sim.learning.plan import RuleRequest
 from math_sim.ui import theme
 
 _MAX_RULES = 64
-_DEFAULT_RULES = '[{"rule_id": "arithmetic.add_constants", "path": []}]'
 _PLAY_INTERVAL_MS = 1200
+
+
+# {
+#   責務: [_requests_json: 規則要求の列を入力欄の JSON 配列へ変える],
+#   処理: [1: 規則 ID と位置を取り出す, 2: JSON 文字列にする],
+#   引数: [requests: 規則要求の列],
+#   戻り値: [JSON 配列の文字列]
+# }
+def _requests_json(requests) -> str:
+    return json.dumps(
+        [
+            {"rule_id": request.rule_id, "path": list(request.path)}
+            for request in requests
+        ],
+        ensure_ascii=False,
+    )
 
 
 # {
@@ -42,8 +57,9 @@ class LearningTracePage(tk.Frame):
         )
         tk.OptionMenu(self, self.exercise, *(names or ("addition",))).pack(anchor="w")
         self.rules = tk.Text(self, height=6)
-        self.rules.insert("1.0", _DEFAULT_RULES)
         self.rules.pack(fill="x")
+        self.exercise.trace_add("write", self._fill_default_rules)
+        self._fill_default_rules()
 
         buttons = tk.Frame(self, bg=theme.BG)
         buttons.pack(anchor="w")
@@ -61,6 +77,20 @@ class LearningTracePage(tk.Frame):
             self, bg=theme.BG, fg=theme.TEXT, justify="left", wraplength=700
         )
         self.output.pack(anchor="w")
+
+    # {
+    #   責務: [_fill_default_rules: 選択中の課題の既定の規則列を入力欄へ入れる],
+    #   処理: [1: 課題名から既定の規則列を得る, 2: 入力欄を置き換える],
+    #   引数: [event: 課題選択の変更通知（未使用）],
+    #   戻り値: []
+    # }
+    def _fill_default_rules(self, *_event):
+        try:
+            requests = self._command_factory().default_requests(self.exercise.get())
+        except (ValueError, TypeError):
+            return
+        self.rules.delete("1.0", "end")
+        self.rules.insert("1.0", _requests_json(requests))
 
     # {
     #   責務: [run: 入力された規則列を実行して最初のステップを表示する],
@@ -165,13 +195,17 @@ class LearningTracePage(tk.Frame):
 
     # {
     #   責務: [_parse_requests: 規則の JSON 配列を適用要求へ変換する],
-    #   処理: [1: JSON を解釈する, 2: 各要素の形を検査する, 3: 規則要求の列を作る],
+    #   処理: [1: 入力が空なら課題の既定の規則列を使う, 2: JSON を解釈する, 3: 各要素の形を検査する],
     #   引数: [],
     #   戻り値: [規則要求の列],
     #   エラー: [要素数や項目が不正ならValueError]
     # }
     def _parse_requests(self):
-        data = json.loads(self.rules.get("1.0", "end"))
+        text = self.rules.get("1.0", "end")
+        if isinstance(text, str) and not text.strip():
+            # 空欄は選択中の課題の既定の規則列として扱う
+            return self._command_factory().default_requests(self.exercise.get())
+        data = json.loads(text)
         if not isinstance(data, list) or not 1 <= len(data) <= _MAX_RULES:
             raise ValueError("Expected between 1 and 64 rules")
         requests = []

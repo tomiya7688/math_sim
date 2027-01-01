@@ -9,11 +9,37 @@ from math_sim.learning.plan import RuleRequest, execute_plan
 from math_sim.learning.trace import CalculationTrace
 
 _PRESET_EXERCISES = {
-    "addition": (Expr.add(Expr.constant(2), Expr.constant(3)), Expr.constant(5)),
-    "power_zero": (Expr.power(Expr.symbol("x"), Expr.constant(0)), Expr.constant(1)),
+    "addition": (
+        Expr.add(Expr.constant(2), Expr.constant(3)),
+        Expr.constant(5),
+        (RuleRequest("arithmetic.add_constants"),),
+    ),
+    "power_zero": (
+        Expr.power(Expr.symbol("x"), Expr.constant(0)),
+        Expr.constant(1),
+        (RuleRequest("arithmetic.remove_power_zero"),),
+    ),
     "distribution": (
         Expr.multiply(Expr.constant(2), Expr.add(Expr.symbol("x"), Expr.constant(3))),
         Expr.add(Expr.multiply(Expr.constant(2), Expr.symbol("x")), Expr.constant(6)),
+        (
+            RuleRequest("arithmetic.distribute_multiplication"),
+            RuleRequest("arithmetic.multiply_constants", (1,)),
+        ),
+    ),
+    "like_terms": (
+        Expr.add(
+            Expr.multiply(
+                Expr.constant(2), Expr.add(Expr.symbol("x"), Expr.constant(3))
+            ),
+            Expr.multiply(Expr.constant(4), Expr.symbol("x")),
+        ),
+        Expr.add(Expr.multiply(Expr.constant(6), Expr.symbol("x")), Expr.constant(6)),
+        (
+            RuleRequest("arithmetic.distribute_multiplication", (0,)),
+            RuleRequest("arithmetic.combine_like_terms"),
+            RuleRequest("arithmetic.multiply_constants", (1,)),
+        ),
     ),
 }
 
@@ -48,6 +74,19 @@ class LearningTraceCommand:
         return tuple(_PRESET_EXERCISES)
 
     # {
+    #   責務: [default_requests: 課題を目標まで解く既定の規則列を返す],
+    #   処理: [1: 課題名を検査する, 2: 保存した規則列を返す],
+    #   引数: [exercise: 課題名],
+    #   戻り値: [規則要求の列],
+    #   エラー: [未知や型違いの課題名はValueError]
+    # }
+    def default_requests(self, exercise: str) -> tuple[RuleRequest, ...]:
+        """Return the rule sequence that solves a preset exercise."""
+        if not isinstance(exercise, str) or exercise not in _PRESET_EXERCISES:
+            raise ValueError("Unknown exercise")
+        return _PRESET_EXERCISES[exercise][2]
+
+    # {
     #   責務: [execute: 課題に規則列を適用して照合結果まで返す],
     #   処理: [1: 課題名と規則列を検査する, 2: 規則を順に適用する, 3: 目標式と照合する],
     #   引数: [exercise: 課題名, requests: 適用する規則と位置の列],
@@ -64,7 +103,7 @@ class LearningTraceCommand:
             isinstance(request, RuleRequest) for request in requests
         ):
             raise TypeError("requests must be a tuple of RuleRequest objects")
-        source, target = _PRESET_EXERCISES[exercise]
+        source, target, _ = _PRESET_EXERCISES[exercise]
         trace = execute_plan(source, requests)
         assessment = AssessLearningTraceCommand().execute(
             trace,

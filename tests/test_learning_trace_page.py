@@ -46,6 +46,34 @@ class LearningTracePageTests(unittest.TestCase):
         assessment = TraceAssessment(AssessmentStatus.UNVERIFIED, (), "message")
         return Mock(trace=CalculationTrace(steps), assessment=assessment)
 
+    def test_empty_rules_run_the_exercise_defaults(self):
+        page = self.make_page("   \n")
+        page.run()
+        output = self.rendered(page)
+        self.assertIn("Step 1/1: arithmetic.add_constants at path []", output)
+        self.assertIn("(2 + 3) -> 5", output)
+
+    def test_default_rules_follow_the_selected_exercise(self):
+        page = LearningTracePage.__new__(LearningTracePage)
+        page._command_factory = LearningTraceCommand
+        page.exercise = Mock()
+        page.exercise.get.return_value = "like_terms"
+        page.rules = Mock()
+        page._fill_default_rules()
+        text = page.rules.insert.call_args.args[1]
+        self.assertIn("arithmetic.distribute_multiplication", text)
+        self.assertIn("arithmetic.combine_like_terms", text)
+        self.assertIn('"path": [1]', text)
+
+    def test_unknown_exercise_keeps_the_rules_box(self):
+        page = LearningTracePage.__new__(LearningTracePage)
+        page._command_factory = LearningTraceCommand
+        page.exercise = Mock()
+        page.exercise.get.return_value = "unknown"
+        page.rules = Mock()
+        page._fill_default_rules()
+        page.rules.insert.assert_not_called()
+
     def test_first_step_is_shown_after_run(self):
         page = self.make_page('[{"rule_id": "arithmetic.add_constants", "path": []}]')
         page.run()
