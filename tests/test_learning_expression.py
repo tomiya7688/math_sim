@@ -125,6 +125,8 @@ class ExpressionTests(unittest.TestCase):
         self.assertEqual(format_expression(negative), "(-2)^2")
         half = Expr.power(Expr.constant(Fraction(1, 2)), Expr.constant(2))
         self.assertEqual(format_expression(half), "(1/2)^2")
+        negative_half = Expr.power(Expr.constant(Fraction(-1, 2)), Expr.constant(2))
+        self.assertEqual(format_expression(negative_half), "(-1/2)^2")
         self.assertEqual(
             format_expression(Expr.multiply(Expr.constant(-1), x)), "((-1) * x)"
         )
