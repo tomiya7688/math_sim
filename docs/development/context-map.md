@@ -4,6 +4,8 @@
 
 ## 共通アーキテクチャと境界
 
+- 第三者依存・商用利用・外部計算連携: [横断ライセンス設計（提案）](../third-party-backend-policy.md)
+
 - GUIとシミュレーションの境界: [GUIアーキテクチャ](../gui_architecture.md)
 - PRレビュー受付・承認基準: [レビュー基準](../review-policy.md)、[レビューチェックリスト](../reviewer-checklist.md)、[PRテンプレート](../../.github/PULL_REQUEST_TEMPLATE.md)
 - 宣言コメントのキー・配置・CI範囲: [宣言コメント規約](../commenting.md)

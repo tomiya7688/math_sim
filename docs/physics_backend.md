@@ -33,3 +33,9 @@ does not bundle either candidate yet; their metadata is recorded in
 
 A future adapter should implement `PhysicsWorld` and keep engine-specific
 types out of demo/domain headers.
+
+## Cross-cutting license policy
+
+See [third-party dependency and backend policy](third-party-backend-policy.md)
+for the proposed common review, distribution and external integration rules (#422).
+The project license transition is tracked separately in #153.
