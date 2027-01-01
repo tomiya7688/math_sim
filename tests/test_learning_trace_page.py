@@ -24,6 +24,8 @@ class LearningTracePageTests(unittest.TestCase):
         page.rules = Mock()
         page.rules.get.return_value = rules
         page.output = Mock()
+        page.result = None
+        page.step_index = 0
         page.play_job = None
         page.after = Mock(return_value="job-1")
         page.after_cancel = Mock()
@@ -54,11 +56,7 @@ class LearningTracePageTests(unittest.TestCase):
         self.assertIn("(2 + 3) -> 5", output)
 
     def test_default_rules_follow_the_selected_exercise(self):
-        page = LearningTracePage.__new__(LearningTracePage)
-        page._command_factory = LearningTraceCommand
-        page.exercise = Mock()
-        page.exercise.get.return_value = "like_terms"
-        page.rules = Mock()
+        page = self.make_page("", exercise="like_terms")
         page.target = Mock()
         page._fill_default_rules()
         text = page.rules.insert.call_args.args[1]
@@ -70,11 +68,7 @@ class LearningTracePageTests(unittest.TestCase):
         )
 
     def test_unknown_exercise_keeps_the_rules_box(self):
-        page = LearningTracePage.__new__(LearningTracePage)
-        page._command_factory = LearningTraceCommand
-        page.exercise = Mock()
-        page.exercise.get.return_value = "unknown"
-        page.rules = Mock()
+        page = self.make_page("", exercise="unknown")
         page.target = Mock()
         page._fill_default_rules()
         page.rules.insert.assert_not_called()
@@ -125,6 +119,68 @@ class LearningTracePageTests(unittest.TestCase):
         page.run()
         self.assertIsNone(page.result)
         self.assertNotIn("Step 1/1", self.rendered(page))
+
+    def test_editing_rules_invalidates_result_and_cancels_playback(self):
+        page = self.make_page("")
+        page.result = self.two_step_result()
+        page.step_index = 1
+        page.play_job = "job-1"
+        page.rules.edit_modified.return_value = True
+        page._rules_modified(None)
+        page.rules.edit_modified.assert_any_call(False)
+        page.after_cancel.assert_called_once_with("job-1")
+        self.assertIsNone(page.result)
+        self.assertIsNone(page.play_job)
+        self.assertEqual(page.step_index, 0)
+        self.assertEqual(self.rendered(page), "")
+        page.output.reset_mock()
+        page._advance_play()
+        page.output.configure.assert_not_called()
+        page.show_next()
+        self.assertIn("Run an exercise first", self.rendered(page))
+
+    def test_unmodified_notification_keeps_current_result(self):
+        page = self.make_page("")
+        result = self.two_step_result()
+        page.result = result
+        page.play_job = "job-1"
+        page.rules.edit_modified.return_value = False
+        page._rules_modified(None)
+        self.assertIs(page.result, result)
+        self.assertEqual(page.play_job, "job-1")
+        page.after_cancel.assert_not_called()
+        page.output.configure.assert_not_called()
+
+    def test_run_resets_modified_flag_before_pending_notification(self):
+        page = self.make_page("")
+        page.run()
+        result = page.result
+        self.assertIsNotNone(result)
+        page.rules.edit_modified.assert_called_with(False)
+        page.rules.edit_modified.return_value = False
+        page.output.reset_mock()
+        page._rules_modified(None)
+        self.assertIs(page.result, result)
+        page.output.configure.assert_not_called()
+
+    def test_changing_exercise_clears_result_and_pending_playback(self):
+        for exercise in ("like_terms", "unknown"):
+            with self.subTest(exercise=exercise):
+                page = self.make_page("", exercise=exercise)
+                page.target = Mock()
+                page.result = self.two_step_result()
+                page.step_index = 1
+                page.play_job = "job-1"
+                page._fill_default_rules()
+                page.after_cancel.assert_called_once_with("job-1")
+                self.assertIsNone(page.result)
+                self.assertIsNone(page.play_job)
+                self.assertEqual(page.step_index, 0)
+                self.assertEqual(self.rendered(page), "")
+                page._advance_play()
+                self.assertEqual(self.rendered(page), "")
+                page.start_play()
+                self.assertIn("Run an exercise first", self.rendered(page))
 
     def test_empty_trace_is_reported_without_crashing(self):
         page = self.make_page('[{"rule_id": "arithmetic.add_constants", "path": []}]')

@@ -63,7 +63,6 @@ class LearningTracePage(tk.Frame):
         self.rules = tk.Text(self, height=6)
         self.rules.pack(fill="x")
         self.exercise.trace_add("write", self._fill_default_rules)
-        self._fill_default_rules()
 
         buttons = tk.Frame(self, bg=theme.BG)
         buttons.pack(anchor="w")
@@ -81,14 +80,18 @@ class LearningTracePage(tk.Frame):
             self, bg=theme.BG, fg=theme.TEXT, justify="left", wraplength=700
         )
         self.output.pack(anchor="w")
+        self._fill_default_rules()
+        self.rules.edit_modified(False)
+        self.rules.bind("<<Modified>>", self._rules_modified)
 
     # {
     #   責務: [_fill_default_rules: 選択中の課題の目標式と既定の規則列を画面へ入れる],
-    #   処理: [1: 課題名から目標式と既定の規則列を得る, 2: 目標式を表示する, 3: 入力欄を置き換える],
+    #   処理: [1: 以前の結果を破棄する, 2: 課題の目標式と既定の規則列を得る, 3: 目標式と入力欄を更新する],
     #   引数: [event: 課題選択の変更通知（未使用）],
     #   戻り値: []
     # }
     def _fill_default_rules(self, *_event):
+        self._invalidate_result()
         command = self._command_factory()
         try:
             requests = command.default_requests(self.exercise.get())
@@ -100,6 +103,29 @@ class LearningTracePage(tk.Frame):
         self.rules.insert("1.0", _requests_json(requests))
 
     # {
+    #   責務: [_invalidate_result: 入力変更時に以前の実行結果を破棄する],
+    #   処理: [1: 自動再生を止める, 2: 結果と表示位置を初期化する, 3: 古い表示を消す],
+    #   引数: [],
+    #   戻り値: []
+    # }
+    def _invalidate_result(self):
+        self.stop_play()
+        self.result = None
+        self.step_index = 0
+        self.output.configure(text="")
+
+    # {
+    #   責務: [_rules_modified: 規則入力の変更を検知する],
+    #   処理: [1: 変更フラグを確認して解除する, 2: 実行結果を破棄する],
+    #   引数: [event: Tk の変更通知],
+    #   戻り値: []
+    # }
+    def _rules_modified(self, _event):
+        if self.rules.edit_modified():
+            self.rules.edit_modified(False)
+            self._invalidate_result()
+
+    # {
     #   責務: [run: 入力された規則列を実行して最初のステップを表示する],
     #   処理: [1: 古い結果を破棄する, 2: 規則列を解釈する, 3: 実行結果の先頭を表示する],
     #   引数: [],
@@ -107,9 +133,8 @@ class LearningTracePage(tk.Frame):
     # }
     def run(self):
         """Execute the submitted rules and show the first recorded step."""
-        self.stop_play()
-        self.result = None
-        self.step_index = 0
+        self._invalidate_result()
+        self.rules.edit_modified(False)
         try:
             requests = self._parse_requests()
             self.result = self._command_factory().execute(self.exercise.get(), requests)
