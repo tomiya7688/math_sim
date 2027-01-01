@@ -740,6 +740,26 @@ class DistributionTests(unittest.TestCase):
         )
 
     # {
+    #   責務: [test_nary_sum: 三項以上の和も順序を保って分配する],
+    #   処理: [1: 三項和との積を分配する, 2: 項の個数と順序を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_nary_sum(self):
+        from math_sim.learning.rules import distribute_multiplication
+
+        x, y, c = Expr.symbol("x"), Expr.symbol("y"), Expr.constant
+        step = distribute_multiplication(Expr.multiply(Expr.add(x, y, c(2)), c(3)))
+        self.assertEqual(
+            step.output_expr,
+            Expr.add(
+                Expr.multiply(x, c(3)),
+                Expr.multiply(y, c(3)),
+                Expr.multiply(c(2), c(3)),
+            ),
+        )
+        self.assertEqual(len(step.output_expr.args), 3)
+
+    # {
     #   責務: [test_reject_invalid: 和を持たない積と不正な位置を拒否する],
     #   処理: [1: 対象構造と位置の誤りを確認する], 引数: [], 戻り値: [],
     # }
