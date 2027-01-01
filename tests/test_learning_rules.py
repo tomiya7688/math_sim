@@ -692,3 +692,93 @@ class ReciprocalProductTests(unittest.TestCase):
                 cancel_reciprocal_product(Expr.multiply(x, Expr.power(x, c(-1))), path)
         with self.assertRaises(TypeError):
             cancel_reciprocal_product("x")
+
+
+# {
+#   責務: [DistributionTests: 和を含む積の分配を検査する],
+#   フィールド: [],
+# }
+class DistributionTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 両順序の分配と指定枝の保持を確認する],
+    #   処理: [1: 和が左右にある積を分配する, 2: 係数と項の順序を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import distribute_multiplication
+
+        x, y, c = Expr.symbol("x"), Expr.symbol("y"), Expr.constant
+        for source, expected in (
+            (
+                Expr.multiply(Expr.add(x, y), c(2)),
+                Expr.add(Expr.multiply(x, c(2)), Expr.multiply(y, c(2))),
+            ),
+            (
+                Expr.multiply(c(2), Expr.add(x, y)),
+                Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(2), y)),
+            ),
+        ):
+            with self.subTest(source=source):
+                step = distribute_multiplication(source)
+                self.assertEqual(step.rule_id, "arithmetic.distribute_multiplication")
+                self.assertEqual(step.output_expr, expected)
+                self.assertEqual(step.conditions, ())
+                self.assertEqual(step.verification, VerificationStatus.UNVERIFIED)
+        nested = Expr.multiply(Expr.power(x, c(2)), Expr.add(x, c(1)))
+        wrapped = Expr.add(nested, y)
+        step = distribute_multiplication(wrapped, (0,))
+        self.assertEqual(step.expression_path, (0,))
+        self.assertEqual(
+            step.output_expr,
+            Expr.add(
+                Expr.add(
+                    Expr.multiply(Expr.power(x, c(2)), x),
+                    Expr.multiply(Expr.power(x, c(2)), c(1)),
+                ),
+                y,
+            ),
+        )
+
+    # {
+    #   責務: [test_nary_sum: 三項以上の和も順序を保って分配する],
+    #   処理: [1: 三項和との積を分配する, 2: 項の個数と順序を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_nary_sum(self):
+        from math_sim.learning.rules import distribute_multiplication
+
+        x, y, c = Expr.symbol("x"), Expr.symbol("y"), Expr.constant
+        step = distribute_multiplication(Expr.multiply(Expr.add(x, y, c(2)), c(3)))
+        self.assertEqual(
+            step.output_expr,
+            Expr.add(
+                Expr.multiply(x, c(3)),
+                Expr.multiply(y, c(3)),
+                Expr.multiply(c(2), c(3)),
+            ),
+        )
+        self.assertEqual(len(step.output_expr.args), 3)
+
+    # {
+    #   責務: [test_reject_invalid: 和を持たない積と不正な位置を拒否する],
+    #   処理: [1: 対象構造と位置の誤りを確認する], 引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import distribute_multiplication
+
+        x, y, c = Expr.symbol("x"), Expr.symbol("y"), Expr.constant
+        for source in (
+            x,
+            Expr.add(x, y),
+            Expr.multiply(x, y),
+            Expr.power(Expr.add(x, y), c(2)),
+            Expr.multiply(Expr.add(x, y), Expr.add(x, c(1))),
+            Expr.multiply(Expr.add(x, y), Expr.add(y, c(1)), x),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                distribute_multiplication(source)
+        for path in ((-1,), (True,), (2,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                distribute_multiplication(Expr.multiply(Expr.add(x, y), c(2)), path)
+        with self.assertRaises(TypeError):
+            distribute_multiplication("x")

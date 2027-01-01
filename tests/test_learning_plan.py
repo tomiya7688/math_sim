@@ -5,7 +5,7 @@ from dataclasses import FrozenInstanceError
 from fractions import Fraction
 
 from math_sim.learning.expression import Expr, ExpressionContext
-from math_sim.learning.plan import RuleRequest, execute_plan
+from math_sim.learning.plan import RuleRequest, execute_plan, validate_trace_replay
 from math_sim.learning.trace import CalculationTrace, VerificationStatus
 
 
@@ -155,6 +155,46 @@ class LearningPlanTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 execute_plan(
                     source, (RuleRequest("arithmetic.remove_subtracted_self", path),)
+                )
+
+    def test_distribution_plan_expands_and_replays(self):
+        c = Expr.constant
+        x = Expr.symbol("x")
+        source = Expr.multiply(Expr.add(x, c(2)), c(3))
+        trace = execute_plan(
+            source,
+            (
+                RuleRequest("arithmetic.distribute_multiplication"),
+                RuleRequest("arithmetic.multiply_constants", (1,)),
+            ),
+        )
+        self.assertEqual(
+            trace.steps[0].output_expr,
+            Expr.add(Expr.multiply(x, c(3)), Expr.multiply(c(2), c(3))),
+        )
+        self.assertEqual(
+            trace.steps[1].output_expr, Expr.add(Expr.multiply(x, c(3)), c(6))
+        )
+        self.assertEqual(trace.steps[0].verification, VerificationStatus.UNVERIFIED)
+        self.assertEqual(trace.steps[0].expression_path, ())
+        validate_trace_replay(trace)
+
+    def test_distribution_plan_keeps_nested_branches_and_rejects_others(self):
+        c = Expr.constant
+        x, y = Expr.symbol("x"), Expr.symbol("y")
+        source = Expr.add(Expr.multiply(c(2), Expr.add(x, y)), c(1))
+        trace = execute_plan(
+            source, (RuleRequest("arithmetic.distribute_multiplication", (0,)),)
+        )
+        self.assertEqual(
+            trace.steps[0].output_expr,
+            Expr.add(Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(2), y)), c(1)),
+        )
+        both_sums = Expr.multiply(Expr.add(x, y), Expr.add(x, c(1)))
+        for target, path in ((both_sums, ()), (Expr.multiply(x, y), ()), (c(2), ())):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                execute_plan(
+                    target, (RuleRequest("arithmetic.distribute_multiplication", path),)
                 )
 
     def test_power_one_and_one_base_plans(self):

@@ -88,6 +88,12 @@ rules.py は定数演算からステップを生成する。
 明示的な有理定数を底とする非整数の有理数乗は `fold_exact_rational_power(expression, path=())` で、結果が厳密な有理数になる場合に限り計算できる。指数の分子の絶対値と分母はそれぞれ 64 以下とする。負の底は指数の分母が奇数の場合に限り許容し、ゼロを底とする負の指数は拒否する。
 結果の分子・分母はそれぞれ 4096 ビット以下に限定する。指定位置の変形前後を一つのステップに記録し、他の枝を保持する。検証状態は未検証とする。
 
+二項積の一方だけが和のとき、`distribute_multiplication(expression, path=())` で各項との積へ分配できる。
+`(a + b) * c` は `a * c` と `b * c` に、`c * (a + b)` は `c * a` と `c * b` になる。
+和の項数は問わず、k 項の和は k 個の積の和になる。項の順序は入力の順序を保つ。
+両方の因子が和の場合、和を持たない積、多項積は拒否する。指定位置以外の枝を保持し、
+変形は未検証として記録する。
+
 ## 明示的な計算プラン
 
 `math_sim.learning.plan.execute_plan(expression, requests, context=None)` は
@@ -99,6 +105,7 @@ rules.py は定数演算からステップを生成する。
 `arithmetic.remove_double_reciprocal`、`arithmetic.cancel_reciprocal_product`、
 `arithmetic.fold_integer_power`、`arithmetic.fold_exact_rational_power`、`arithmetic.remove_added_zero`、`arithmetic.remove_subtracted_zero`、
 `arithmetic.remove_power_one`、`arithmetic.remove_one_base_power`、`arithmetic.remove_subtracted_self`、
+`arithmetic.distribute_multiplication`、
 `arithmetic.remove_power_zero`、`arithmetic.remove_multiplied_zero`、
 `arithmetic.remove_zero_base_positive_integer_power`。
 追加で `arithmetic.collect_additive_constants`、`arithmetic.collect_multiplicative_constants`、
@@ -118,6 +125,9 @@ rules.py は定数演算からステップを生成する。
 `arithmetic.remove_subtracted_self` は二項和 `x + (-1 * x)` を 0 に簡約する。
 積の -1 は左右どちらでもよい。左右の対象式は構造が一致する必要があり、
 対象式が定義されていることを条件付きステップに記録する。
+`arithmetic.distribute_multiplication` は `distribute_multiplication` を使い、
+和を含む二項積を各項との積の和へ展開する。項数は問わず、両方の因子が和の式や
+和を持たない積は拒否する。
 `arithmetic.remove_power_zero` は明示的な指数 0 を扱い、底の非ゼロ条件を記録する。
 `arithmetic.remove_multiplied_zero` は二項積の一方だけが明示的な 0 の場合に、
 他因子の定義条件を記録して 0 にする。
