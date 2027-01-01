@@ -1,7 +1,7 @@
 """Exact, local expression transformations for calculation traces."""
 
 from fractions import Fraction
-from math import prod
+from math import gcd, lcm, prod
 
 from .expression import Expr, ExprKind, same_expression
 from .trace import CalculationStep, VerificationStatus
@@ -1089,5 +1089,90 @@ def combine_like_terms(expression: Expr, path: tuple[int, ...] = ()) -> Calculat
         tuple(conditions),
         "同類項をまとめる",
         verification,
+        expression_path=path,
+    )
+
+
+# {
+#   責務: [_rational_gcd: 有理数の列の最大公約数を返す],
+#   処理: [1: 分子の最大公約数を求める, 2: 分母の最小公倍数を求める, 3: 商を既約分数にする],
+#   引数: [values: 0 でない有理数の列],
+#   戻り値: [正の最大公約数]
+# }
+def _rational_gcd(values: list[Fraction]) -> Fraction:
+    numerator = 0
+    for value in values:
+        numerator = gcd(numerator, abs(value.numerator))
+    denominator = 1
+    for value in values:
+        denominator = lcm(denominator, value.denominator)
+    return Fraction(numerator, denominator)
+
+
+# {
+#   責務: [factor_common_constant: 指定位置の和の各項から共通の定数因数をくくり出す],
+#   処理: [1: 入れ子の和を項へ平坦化する, 2: 各項の係数の最大公約数を求める, 3: 係数を割って積へまとめる],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置、和でない対象、共通因数なし],
+# }
+def factor_common_constant(
+    expression: Expr, path: tuple[int, ...] = ()
+) -> CalculationStep:
+    """Factor the greatest common constant coefficient out of a sum."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.ADD:
+        raise ValueError("target must be a sum")
+    summands = []
+    pending = [node]
+    while pending:
+        current = pending.pop()
+        if current.kind is ExprKind.ADD:
+            pending.extend(reversed(current.args))
+        else:
+            summands.append(current)
+    if len(summands) < 2:
+        raise ValueError("target must be a sum with at least two terms")
+    parts = [_summand_parts(term) for term in summands]
+    coefficients = [coefficient for coefficient, _, _ in parts]
+    factor = _rational_gcd(coefficients)
+    if factor == 0 or factor == 1:
+        raise ValueError("target has no common constant factor")
+    # 符号は最初に現れる 0 でない係数へ合わせる
+    leading = next(value for value in coefficients if value != 0)
+    if leading < 0:
+        factor = -factor
+    terms = []
+    for coefficient, rest, side in parts:
+        scaled = coefficient / factor
+        if rest is None:
+            terms.append(Expr.constant(scaled))
+        elif scaled == 1:
+            terms.append(rest)
+        elif side == "right":
+            terms.append(Expr.multiply(rest, Expr.constant(scaled)))
+        else:
+            terms.append(Expr.multiply(Expr.constant(scaled), rest))
+    inner = terms[0] if len(terms) == 1 else Expr(ExprKind.ADD, args=tuple(terms))
+    result = Expr.multiply(Expr.constant(factor), inner)
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    return CalculationStep(
+        "arithmetic.factor_common_constant",
+        expression,
+        result,
+        (),
+        "共通の定数因数をくくり出す",
         expression_path=path,
     )

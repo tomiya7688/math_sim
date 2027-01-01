@@ -12,8 +12,26 @@ class LearningTraceCommandTests(unittest.TestCase):
     def test_exercise_names_keep_definition_order(self):
         self.assertEqual(
             LearningTraceCommand().exercise_names(),
-            ("addition", "power_zero", "distribution", "like_terms"),
+            ("addition", "power_zero", "distribution", "like_terms", "factor"),
         )
+
+    def test_factor_exercise_reaches_the_target_in_one_step(self):
+        command = LearningTraceCommand()
+        result = command.execute("factor", command.default_requests("factor"))
+        self.assertEqual(len(result.trace.steps), 1)
+        self.assertEqual(
+            result.trace.steps[0].rule_id, "arithmetic.factor_common_constant"
+        )
+        self.assertEqual(
+            result.trace.steps[0].output_expr,
+            Expr.multiply(
+                Expr.constant(2),
+                Expr.add(
+                    Expr.multiply(Expr.constant(2), Expr.symbol("x")), Expr.constant(3)
+                ),
+            ),
+        )
+        self.assertEqual(result.assessment.status, AssessmentStatus.UNVERIFIED)
 
     def test_like_terms_exercise_reaches_the_target_in_three_steps(self):
         command = LearningTraceCommand()

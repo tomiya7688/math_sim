@@ -105,6 +105,13 @@ rules.py は定数演算からステップを生成する。
 そのステップを条件付きとする。同類項がない場合や和でない対象は拒否する。
 指定位置以外の枝を保持し、相殺しない変形は未検証として記録する。
 
+和の各項に共通する定数因数は `factor_common_constant(expression, path=())` でくくり出せる。
+入れ子の和は平坦化し、各項の係数の最大公約数を因数とする。係数が分数のときは分子の最大公約数と
+分母の最小公倍数で求める。符号は最初に現れる 0 でない係数へ合わせ、`4 * x + 6` は `2 * (2 * x + 3)`、
+`-2 * x + -4` は `-2 * (x + 2)` になる。最大公約数が 1 の場合や和でない対象は拒否し、
+指定位置以外の枝を保持して、変形は未検証として記録する。
+この規則は `arithmetic.factor_common_constant` として計算プランと課題 `factor` から使える。
+
 ## 明示的な計算プラン
 
 `math_sim.learning.plan.execute_plan(expression, requests, context=None)` は
@@ -118,6 +125,7 @@ rules.py は定数演算からステップを生成する。
 `arithmetic.remove_power_one`、`arithmetic.remove_one_base_power`、`arithmetic.remove_subtracted_self`、
 `arithmetic.distribute_multiplication`、
 `arithmetic.combine_like_terms`、
+`arithmetic.factor_common_constant`、
 `arithmetic.remove_power_zero`、`arithmetic.remove_multiplied_zero`、
 `arithmetic.remove_zero_base_positive_integer_power`。
 追加で `arithmetic.collect_additive_constants`、`arithmetic.collect_multiplicative_constants`、
@@ -140,6 +148,7 @@ rules.py は定数演算からステップを生成する。
 `arithmetic.distribute_multiplication` は `distribute_multiplication` を使い、
 和を含む二項積を各項との積の和へ展開する。項数は問わず、両方の因子が和の式や
 和を持たない積は拒否する。
+`arithmetic.factor_common_constant` は `factor_common_constant` を使い、和の共通の定数因数をくくり出す。
 `arithmetic.combine_like_terms` は `combine_like_terms` を使い、入れ子の和を平坦化して
 同類項の係数を合計する。定数だけの項はまとめない。
 `arithmetic.remove_power_zero` は明示的な指数 0 を扱い、底の非ゼロ条件を記録する。
@@ -256,7 +265,7 @@ print(assessment.status)
 ```
 
 `addition` は 2 + 3 から 5、`power_zero` は x^0 から 1、`distribution` は 2 * (x + 3) から 2 * x + 6、
-`like_terms` は 2 * (x + 3) + 4 * x から 6 * x + 6 を目標とする。
+`like_terms` は 2 * (x + 3) + 4 * x から 6 * x + 6、`factor` は 4 * x + 6 から 2 * (2 * x + 3) を目標とする。
 いずれも解釈文脈は `None` で、期待式は課題側の固定値を使う。
 `distribution` は `arithmetic.distribute_multiplication` の後に対象位置 `[1]` の
 `arithmetic.multiply_constants` を適用すると目標式に到達する二段階の課題である。
