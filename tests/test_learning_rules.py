@@ -916,6 +916,27 @@ class FactorCommonTests(unittest.TestCase):
                 y,
             ),
         )
+        wrapped = factor_common_constant(
+            Expr.multiply(c(3), Expr.add(Expr.multiply(c(4), x), c(6))), (1,)
+        )
+        self.assertEqual(
+            wrapped.output_expr,
+            Expr.multiply(
+                c(3), Expr.multiply(c(2), Expr.add(Expr.multiply(c(2), x), c(3)))
+            ),
+        )
+        deep = factor_common_constant(
+            Expr.add(
+                Expr.add(
+                    Expr.add(Expr.multiply(c(2), x), c(4)), Expr.multiply(c(6), y)
+                ),
+                c(8),
+            )
+        )
+        self.assertEqual(
+            deep.output_expr,
+            Expr.multiply(c(2), Expr.add(x, c(2), Expr.multiply(c(3), y), c(4))),
+        )
 
     # {
     #   責務: [test_reject_invalid: 共通因数のない和と不正な対象を拒否する],
@@ -937,5 +958,10 @@ class FactorCommonTests(unittest.TestCase):
         for path in ((-1,), (True,), (1,), [0], (0, 0)):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 factor_common_constant(Expr.add(Expr.multiply(c(4), x), c(6)), path)
+        # 位置は妥当だが対象が和でない場合も拒否する
+        with self.assertRaises(ValueError):
+            factor_common_constant(
+                Expr.multiply(Expr.add(Expr.multiply(c(4), x), c(6)), y), (1,)
+            )
         with self.assertRaises(TypeError):
             factor_common_constant("x")
