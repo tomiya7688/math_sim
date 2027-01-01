@@ -127,6 +127,10 @@ class LearningTracePage(tk.Frame):
             self.output.configure(text="Run an exercise first")
             return
         steps = self.result.trace.steps
+        if not steps:
+            # 空のトレースは契約上作れないが、表示側は例外にせず状態を伝える
+            self.output.configure(text="No calculation steps were recorded")
+            return
         index = max(0, min(index, len(steps) - 1))
         self.step_index = index
         step = steps[index]

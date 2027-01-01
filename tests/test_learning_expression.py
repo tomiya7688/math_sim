@@ -95,6 +95,20 @@ class ExpressionTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             format_expression("x")
 
+    # {
+    #   責務: [test_format_expression_handles_deep_expressions: 深い式を再帰なしで表記する],
+    #   処理: [1: 1200 段の式を作る, 2: 表記が末尾まで得られることを確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_format_expression_handles_deep_expressions(self):
+        expression = Expr.symbol("x")
+        for _ in range(1200):
+            expression = Expr.power(expression, Expr.constant(2))
+        text = format_expression(expression)
+        self.assertTrue(text.startswith("x^2"))
+        self.assertIn("^2", text)
+        self.assertGreater(len(text), 1200)
+
 
 if __name__ == "__main__":
     unittest.main()

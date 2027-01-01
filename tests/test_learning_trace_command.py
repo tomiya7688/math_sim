@@ -36,17 +36,17 @@ class LearningTraceCommandTests(unittest.TestCase):
                     exercise, (RuleRequest("arithmetic.add_constants"),)
                 )
 
-    def test_requests_must_be_supported_rule_requests(self):
+    def test_non_tuple_requests_are_rejected(self):
         for requests in (
             [],
             (("arithmetic.add_constants", ()),),
-            (),
-            (RuleRequest("arithmetic.add_constants"),) * 65,
         ):
-            with (
-                self.subTest(requests=len(requests)),
-                self.assertRaises((TypeError, ValueError)),
-            ):
+            with self.subTest(requests=requests), self.assertRaises(TypeError):
+                LearningTraceCommand().execute("addition", requests)
+
+    def test_request_count_bounds_are_enforced(self):
+        for requests in ((), (RuleRequest("arithmetic.add_constants"),) * 65):
+            with self.subTest(requests=len(requests)), self.assertRaises(ValueError):
                 LearningTraceCommand().execute("addition", requests)
 
     def test_rule_that_cannot_apply_is_reported(self):

@@ -72,6 +72,14 @@ class LearningTracePageTests(unittest.TestCase):
         self.assertIsNone(page.result)
         self.assertNotIn("Step 1/1", self.rendered(page))
 
+    def test_empty_trace_is_reported_without_crashing(self):
+        page = self.make_page('[{"rule_id": "arithmetic.add_constants", "path": []}]')
+        page.result = Mock(trace=Mock(steps=()), assessment=Mock())
+        page.step_index = 0
+        page.show_next()
+        self.assertIn("No calculation steps were recorded", self.rendered(page))
+        self.assertEqual(page.step_index, 0)
+
     def test_invalid_rule_payloads_are_reported(self):
         for payload in (
             "{}",

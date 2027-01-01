@@ -236,7 +236,12 @@ def same_expression(left: Expr, right: Expr) -> bool:
 #   戻り値: [式の表記], エラー: [式でない入力はTypeError]
 # }
 def format_expression(expression: Expr) -> str:
-    """Render an expression tree as one readable line without recursion."""
+    """Render an expression tree as one readable line.
+
+    The walk is iterative, so expression depth does not consume the Python call
+    stack. The returned text is proportional to the expression size and is not
+    bounded here; callers that display it are responsible for their own limits.
+    """
     if not isinstance(expression, Expr):
         raise TypeError("expression must be an Expr")
     pending = [(expression, False)]
