@@ -4,7 +4,12 @@ import unittest
 from dataclasses import FrozenInstanceError
 from fractions import Fraction
 
-from math_sim.learning.expression import Expr, ExpressionContext, ExprKind
+from math_sim.learning.expression import (
+    Expr,
+    ExpressionContext,
+    ExprKind,
+    format_expression,
+)
 
 
 # {
@@ -65,6 +70,30 @@ class ExpressionTests(unittest.TestCase):
         ):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 ExpressionContext(**kwargs)
+
+    # {
+    #   責務: [test_format_expression: 式の表記を確認する],
+    #   処理: [1: 定数と記号を確認する, 2: 演算と入れ子の表記を確認する],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_format_expression(self):
+        x = Expr.symbol("x")
+        self.assertEqual(format_expression(Expr.constant(Fraction(1, 2))), "1/2")
+        self.assertEqual(format_expression(x), "x")
+        self.assertEqual(
+            format_expression(Expr.add(Expr.constant(2), Expr.constant(3))), "(2 + 3)"
+        )
+        self.assertEqual(format_expression(Expr.power(x, Expr.constant(0))), "x^0")
+        self.assertEqual(
+            format_expression(
+                Expr.multiply(
+                    Expr.add(x, Expr.constant(1)), Expr.power(x, Expr.constant(2))
+                )
+            ),
+            "((x + 1) * x^2)",
+        )
+        with self.assertRaises(TypeError):
+            format_expression("x")
 
 
 if __name__ == "__main__":

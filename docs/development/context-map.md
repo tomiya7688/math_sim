@@ -24,6 +24,7 @@
 | ナビゲーション・画面遷移 | `python/math_sim/navigation.py` | 呼び出し元と `tests/test_navigation.py` |
 | Python UI・アプリケーション処理 | `python/math_sim/ui/` または `python/math_sim/application/` | 呼び出し先の `runtime/`・`simulations/` と対象サービスのテスト |
 | Pythonシミュレーション | `python/math_sim/engines/`・`simulations/` | 関連する `tests/` のみ |
+| 学習トレース・途中式の表示 | `python/math_sim/ui/learning_trace_page.py` | `python/math_sim/application/learning_trace.py`、`tests/test_learning_trace_page.py` |
 | C++シミュレーション | 対象の `cpp/engines/<name>/` と `cpp/include/math_sim/` | `cpp/tests/`、該当エンジンの `CMakeLists.txt` |
 | Windows配布・CI | `.github/workflows/` | `packaging/`、`tools/package/`、そのworkflowが参照する設定 |
 
@@ -64,3 +65,7 @@ math_sim.statistics.proportion_interval.proportion_interval(successes, trials, c
 Holm 補正の GUI・CLI は `DataHolmAdjustmentCommand` を使用する。明示的な履歴取得には `application/holm_history.py` を使用し、永続化は呼出側が管理する。
 
 符号順位検定の GUI は Signed-Rank Test から実行する。対応列の第1列から第2列を引き、欠損ペアを除外する。独立性と差の対称性を確認する。履歴は `application/signed_rank_history.py` の `SignedRankHistoryCommand` に保存関数を渡して取得する。GUI の Include history in result は既定で無効で、履歴を結果に表示し、画面からファイルへ保存しない。JSON CLI は `python -m math_sim.signed_rank_test_cli <dataset_id> <first> <second>` を使い、標準入力に列配列の JSON オブジェクトを渡す。 `--alternative`、`--alpha`、`--include-history` を指定できる。履歴は指定時だけ結果に含める。検証は `tests/test_signed_rank_page.py`、`tests/test_signed_rank_test_cli.py`、`tests/test_signed_rank_acceptance.py` と共通 Python テストランナーを使う。
+
+## 学習トレースの表示
+
+GUI の Learning Trace は固定課題（`addition`、`power_zero`）へ規則の JSON 配列を適用し、途中式を1ステップずつ表示する。実行は `application/learning_trace.py` の `LearningTraceCommand`、照合は `AssessLearningTraceCommand` を使う。JSON CLI の `python -m math_sim.learning_assessment_cli` も同じコマンドを使う。画面は前後のステップ移動だけを提供し、結果をファイルへ保存しない。検証は `tests/test_learning_trace_page.py`、`tests/test_learning_trace_command.py`、`tests/test_learning_assessment_cli.py` と共通 Python テストランナーを使う。

@@ -227,3 +227,36 @@ def same_expression(left: Expr, right: Expr) -> bool:
         seen.add(pair)
         pending.extend(zip(a.args, b.args))
     return True
+
+
+# {
+#   責務: [format_expression: 式を読みやすい一行の表記にする],
+#   処理: [1: 定数と記号をそのまま表記する, 2: 演算を子の表記から組み立てる],
+#   引数: [expression: 表記する式],
+#   戻り値: [式の表記], エラー: [式でない入力はTypeError]
+# }
+def format_expression(expression: Expr) -> str:
+    """Render an expression tree as one readable line without recursion."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    pending = [(expression, False)]
+    rendered: list[str] = []
+    while pending:
+        node, expanded = pending.pop()
+        if node.kind is ExprKind.CONSTANT or node.kind is ExprKind.SYMBOL:
+            rendered.append(str(node.value))
+        elif not expanded:
+            # 子を左から評価できるよう逆順に積む
+            pending.append((node, True))
+            pending.extend((child, False) for child in reversed(node.args))
+        elif node.kind is ExprKind.POWER:
+            exponent = rendered.pop()
+            base = rendered.pop()
+            rendered.append(f"{base}^{exponent}")
+        elif node.kind is ExprKind.ADD:
+            parts = [rendered.pop() for _ in node.args][::-1]
+            rendered.append("(" + " + ".join(parts) + ")")
+        else:
+            parts = [rendered.pop() for _ in node.args][::-1]
+            rendered.append("(" + " * ".join(parts) + ")")
+    return rendered[0]
