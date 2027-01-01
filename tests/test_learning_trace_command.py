@@ -39,11 +39,20 @@ class LearningTraceCommandTests(unittest.TestCase):
         command = LearningTraceCommand()
         for exercise in command.exercise_names():
             with self.subTest(exercise=exercise):
+                source, target = command.expected_expressions(exercise)
                 result = command.execute(exercise, command.default_requests(exercise))
+                self.assertEqual(result.trace.steps[0].input_expr, source)
+                self.assertEqual(result.trace.steps[-1].output_expr, target)
                 self.assertIn(
                     result.assessment.status,
                     (AssessmentStatus.UNVERIFIED, AssessmentStatus.CONDITIONAL),
                 )
+
+    def test_expected_expressions_reject_unknown_exercises(self):
+        command = LearningTraceCommand()
+        for exercise in ("unknown", "", None, 3):
+            with self.subTest(exercise=exercise), self.assertRaises(ValueError):
+                command.expected_expressions(exercise)
 
     def test_default_requests_reject_unknown_exercises(self):
         command = LearningTraceCommand()

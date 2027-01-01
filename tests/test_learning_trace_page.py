@@ -59,11 +59,15 @@ class LearningTracePageTests(unittest.TestCase):
         page.exercise = Mock()
         page.exercise.get.return_value = "like_terms"
         page.rules = Mock()
+        page.target = Mock()
         page._fill_default_rules()
         text = page.rules.insert.call_args.args[1]
         self.assertIn("arithmetic.distribute_multiplication", text)
         self.assertIn("arithmetic.combine_like_terms", text)
         self.assertIn('"path": [1]', text)
+        self.assertEqual(
+            page.target.configure.call_args.kwargs["text"], "Target: ((6 * x) + 6)"
+        )
 
     def test_unknown_exercise_keeps_the_rules_box(self):
         page = LearningTracePage.__new__(LearningTracePage)
@@ -71,8 +75,10 @@ class LearningTracePageTests(unittest.TestCase):
         page.exercise = Mock()
         page.exercise.get.return_value = "unknown"
         page.rules = Mock()
+        page.target = Mock()
         page._fill_default_rules()
         page.rules.insert.assert_not_called()
+        page.target.configure.assert_not_called()
 
     def test_first_step_is_shown_after_run(self):
         page = self.make_page('[{"rule_id": "arithmetic.add_constants", "path": []}]')

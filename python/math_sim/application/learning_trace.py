@@ -87,6 +87,20 @@ class LearningTraceCommand:
         return _PRESET_EXERCISES[exercise][2]
 
     # {
+    #   責務: [expected_expressions: 課題の開始式と目標式を返す],
+    #   処理: [1: 課題名を検査する, 2: 開始式と目標式の組を返す],
+    #   引数: [exercise: 課題名],
+    #   戻り値: [開始式と目標式の組],
+    #   エラー: [未知や型違いの課題名はValueError]
+    # }
+    def expected_expressions(self, exercise: str) -> tuple[Expr, Expr]:
+        """Return the start expression and the target expression of an exercise."""
+        if not isinstance(exercise, str) or exercise not in _PRESET_EXERCISES:
+            raise ValueError("Unknown exercise")
+        source, target, _ = _PRESET_EXERCISES[exercise]
+        return source, target
+
+    # {
     #   責務: [execute: 課題に規則列を適用して照合結果まで返す],
     #   処理: [1: 課題名と規則列を検査する, 2: 規則を順に適用する, 3: 目標式と照合する],
     #   引数: [exercise: 課題名, requests: 適用する規則と位置の列],

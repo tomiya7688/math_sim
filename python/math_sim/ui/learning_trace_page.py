@@ -56,6 +56,10 @@ class LearningTracePage(tk.Frame):
             anchor="w"
         )
         tk.OptionMenu(self, self.exercise, *(names or ("addition",))).pack(anchor="w")
+        self.target = tk.Label(
+            self, text="Target: -", bg=theme.BG, fg=theme.TEXT, justify="left"
+        )
+        self.target.pack(anchor="w")
         self.rules = tk.Text(self, height=6)
         self.rules.pack(fill="x")
         self.exercise.trace_add("write", self._fill_default_rules)
@@ -79,16 +83,19 @@ class LearningTracePage(tk.Frame):
         self.output.pack(anchor="w")
 
     # {
-    #   責務: [_fill_default_rules: 選択中の課題の既定の規則列を入力欄へ入れる],
-    #   処理: [1: 課題名から既定の規則列を得る, 2: 入力欄を置き換える],
+    #   責務: [_fill_default_rules: 選択中の課題の目標式と既定の規則列を画面へ入れる],
+    #   処理: [1: 課題名から目標式と既定の規則列を得る, 2: 目標式を表示する, 3: 入力欄を置き換える],
     #   引数: [event: 課題選択の変更通知（未使用）],
     #   戻り値: []
     # }
     def _fill_default_rules(self, *_event):
+        command = self._command_factory()
         try:
-            requests = self._command_factory().default_requests(self.exercise.get())
+            requests = command.default_requests(self.exercise.get())
+            target = command.expected_expressions(self.exercise.get())[1]
         except (ValueError, TypeError):
             return
+        self.target.configure(text=f"Target: {format_expression(target)}")
         self.rules.delete("1.0", "end")
         self.rules.insert("1.0", _requests_json(requests))
 
