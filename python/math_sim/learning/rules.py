@@ -986,3 +986,108 @@ def distribute_multiplication(
         "積を和へ分配する",
         expression_path=path,
     )
+
+
+# {
+#   責務: [_summand_parts: 加算の1項を係数と残りの式へ分ける],
+#   処理: [1: 定数と他の因子の積か確認する, 2: 定数項を残りなしとして扱う],
+#   引数: [term: 加算の1項],
+#   戻り値: [係数, 残りの式, 定数の位置]
+# }
+def _summand_parts(term: Expr) -> tuple[Fraction, Expr | None, str | None]:
+    if term.kind is ExprKind.MULTIPLY and len(term.args) == 2:
+        left, right = term.args
+        if left.kind is ExprKind.CONSTANT and right.kind is not ExprKind.CONSTANT:
+            return Fraction(left.value), right, "left"
+        if right.kind is ExprKind.CONSTANT and left.kind is not ExprKind.CONSTANT:
+            return Fraction(right.value), left, "right"
+    if term.kind is ExprKind.CONSTANT:
+        return Fraction(term.value), None, None
+    return Fraction(1), term, None
+
+
+# {
+#   責務: [combine_like_terms: 指定位置の和の同類項をまとめる],
+#   処理: [1: 各項を係数と残りの式へ分ける, 2: 残りが同じ項の係数を足す, 3: 祖先を再構築して記録する],
+#   引数: [expression: 入力式, path: 子ノードへの添字列],
+#   戻り値: [変形ステップ], エラー: [不正な位置、和でない対象、同類項なし],
+# }
+def combine_like_terms(expression: Expr, path: tuple[int, ...] = ()) -> CalculationStep:
+    """Combine summands that share the same non-constant part."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    if not isinstance(path, tuple) or not all(type(i) is int and i >= 0 for i in path):
+        raise ValueError("path must contain nonnegative integer indices")
+    node = expression
+    ancestors = []
+    for index in path:
+        if index >= len(node.args):
+            raise ValueError("path does not identify an expression")
+        ancestors.append((node, index))
+        node = node.args[index]
+    if node.kind is not ExprKind.ADD:
+        raise ValueError("target must be a sum")
+    # 入れ子の和は順序を保って平坦化し、和の全体で同類項をまとめられるようにする
+    summands = []
+    pending = [node]
+    while pending:
+        current = pending.pop()
+        if current.kind is ExprKind.ADD:
+            pending.extend(reversed(current.args))
+        else:
+            summands.append(current)
+    if len(summands) < 2:
+        raise ValueError("target must be a sum with at least two terms")
+    parts = [_summand_parts(term) for term in summands]
+    combined = [False] * len(parts)
+    terms = []
+    conditions = []
+    for index, (coefficient, rest, side) in enumerate(parts):
+        if combined[index]:
+            continue
+        if rest is None:
+            # 定数だけの項は定数計算の規則へ任せ、ここではまとめない
+            terms.append(summands[index])
+            continue
+        total = coefficient
+        members = 0
+        for other in range(index + 1, len(parts)):
+            if combined[other]:
+                continue
+            other_rest = parts[other][1]
+            if other_rest is None or not same_expression(rest, other_rest):
+                continue
+            total += parts[other][0]
+            combined[other] = True
+            members += 1
+        if members == 0:
+            terms.append(summands[index])
+        elif total == 0:
+            # 相殺で式が消えるため、その式が定義されていることを条件に残す
+            terms.append(Expr.constant(0))
+            conditions.append("相殺した式が定義されている")
+        elif total == 1:
+            terms.append(rest)
+        elif side == "right":
+            terms.append(Expr.multiply(rest, Expr.constant(total)))
+        else:
+            terms.append(Expr.multiply(Expr.constant(total), rest))
+    if len(terms) == len(summands):
+        raise ValueError("target has no like terms")
+    result = terms[0] if len(terms) == 1 else Expr(ExprKind.ADD, args=tuple(terms))
+    for parent, index in reversed(ancestors):
+        args = list(parent.args)
+        args[index] = result
+        result = Expr(parent.kind, parent.value, tuple(args))
+    verification = (
+        VerificationStatus.CONDITIONAL if conditions else VerificationStatus.UNVERIFIED
+    )
+    return CalculationStep(
+        "arithmetic.combine_like_terms",
+        expression,
+        result,
+        tuple(conditions),
+        "同類項をまとめる",
+        verification,
+        expression_path=path,
+    )

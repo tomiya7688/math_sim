@@ -197,6 +197,36 @@ class LearningPlanTests(unittest.TestCase):
                     target, (RuleRequest("arithmetic.distribute_multiplication", path),)
                 )
 
+    def test_like_terms_plan_combines_after_expansion(self):
+        c = Expr.constant
+        x = Expr.symbol("x")
+        source = Expr.add(
+            Expr.multiply(c(2), Expr.add(x, c(3))), Expr.multiply(x, c(4))
+        )
+        trace = execute_plan(
+            source,
+            (
+                RuleRequest("arithmetic.distribute_multiplication", (0,)),
+                RuleRequest("arithmetic.combine_like_terms"),
+                RuleRequest("arithmetic.multiply_constants", (1,)),
+            ),
+        )
+        self.assertEqual(
+            trace.steps[0].output_expr,
+            Expr.add(
+                Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(2), c(3))),
+                Expr.multiply(x, c(4)),
+            ),
+        )
+        self.assertEqual(
+            trace.steps[1].output_expr,
+            Expr.add(Expr.multiply(c(6), x), Expr.multiply(c(2), c(3))),
+        )
+        self.assertEqual(
+            trace.steps[2].output_expr, Expr.add(Expr.multiply(c(6), x), c(6))
+        )
+        validate_trace_replay(trace)
+
     def test_power_one_and_one_base_plans(self):
         c = Expr.constant
         x = Expr.symbol("x")

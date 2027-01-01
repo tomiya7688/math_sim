@@ -6,6 +6,7 @@ from .expression import Expr, ExpressionContext, same_expression
 from .rules import (
     cancel_reciprocal_product,
     collect_additive_constants,
+    combine_like_terms,
     collect_multiplicative_constants,
     distribute_multiplication,
     extract_reciprocal_sign,
@@ -45,6 +46,7 @@ _RULES = {
     "arithmetic.remove_zero_base_positive_integer_power": remove_zero_base_positive_integer_power,
     "arithmetic.remove_subtracted_self": remove_subtracted_self,
     "arithmetic.distribute_multiplication": distribute_multiplication,
+    "arithmetic.combine_like_terms": combine_like_terms,
     "arithmetic.remove_subtracted_zero": remove_subtracted_zero,
     "arithmetic.add_constants": fold_constants,
     "arithmetic.multiply_constants": fold_constants,

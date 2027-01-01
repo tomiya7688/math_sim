@@ -94,6 +94,17 @@ rules.py は定数演算からステップを生成する。
 両方の因子が和の場合、和を持たない積、多項積は拒否する。指定位置以外の枝を保持し、
 変形は未検証として記録する。
 
+入れ子の和は `combine_like_terms(expression, path=())` で平坦化し、定数以外の部分が同じ項の係数を合計できる。
+係数として扱うのは、厳密定数と定数以外の式からなる二因子の積だけである。三因子以上の積は項全体を構造で比較し、
+`2 * x * y` と `3 * x * y` は同類項としてまとめない。
+係数は左右どちらの因子でもよく、残りの式は構造で比較する。まとめた項は、その組で最初に現れた項の
+係数の位置を引き継ぐ。`x * 2 + x * 3 + 4 * x` は `x * 9` になる。
+定数だけの項はまとめず、定数計算の規則に任せる。
+合計した係数が 0 なら定数 0、1 なら残りの式だけを項にする。
+係数が 0 になる相殺では式が消えるため、`相殺した式が定義されている` を条件に記録し、
+そのステップを条件付きとする。同類項がない場合や和でない対象は拒否する。
+指定位置以外の枝を保持し、相殺しない変形は未検証として記録する。
+
 ## 明示的な計算プラン
 
 `math_sim.learning.plan.execute_plan(expression, requests, context=None)` は
@@ -106,6 +117,7 @@ rules.py は定数演算からステップを生成する。
 `arithmetic.fold_integer_power`、`arithmetic.fold_exact_rational_power`、`arithmetic.remove_added_zero`、`arithmetic.remove_subtracted_zero`、
 `arithmetic.remove_power_one`、`arithmetic.remove_one_base_power`、`arithmetic.remove_subtracted_self`、
 `arithmetic.distribute_multiplication`、
+`arithmetic.combine_like_terms`、
 `arithmetic.remove_power_zero`、`arithmetic.remove_multiplied_zero`、
 `arithmetic.remove_zero_base_positive_integer_power`。
 追加で `arithmetic.collect_additive_constants`、`arithmetic.collect_multiplicative_constants`、
@@ -128,6 +140,8 @@ rules.py は定数演算からステップを生成する。
 `arithmetic.distribute_multiplication` は `distribute_multiplication` を使い、
 和を含む二項積を各項との積の和へ展開する。項数は問わず、両方の因子が和の式や
 和を持たない積は拒否する。
+`arithmetic.combine_like_terms` は `combine_like_terms` を使い、入れ子の和を平坦化して
+同類項の係数を合計する。定数だけの項はまとめない。
 `arithmetic.remove_power_zero` は明示的な指数 0 を扱い、底の非ゼロ条件を記録する。
 `arithmetic.remove_multiplied_zero` は二項積の一方だけが明示的な 0 の場合に、
 他因子の定義条件を記録して 0 にする。
