@@ -782,3 +782,66 @@ class DistributionTests(unittest.TestCase):
                 distribute_multiplication(Expr.multiply(Expr.add(x, y), c(2)), path)
         with self.assertRaises(TypeError):
             distribute_multiplication("x")
+
+
+# {
+#   責務: [LikeTermsTests: 同類項まとめの変形と拒否条件を検査する],
+#   フィールド: [],
+# }
+class LikeTermsTests(unittest.TestCase):
+    # {
+    #   責務: [test_local_step: 同類項の係数を足し、他の項を保つ],
+    #   処理: [1: 係数付きの同類項と裸の項をまとめる, 2: 定数項と異なる項を保つ],
+    #   引数: [], 戻り値: [],
+    # }
+    def test_local_step(self):
+        from math_sim.learning.rules import combine_like_terms
+
+        x, y, c = Expr.symbol("x"), Expr.symbol("y"), Expr.constant
+        source = Expr.add(Expr.multiply(c(2), x), c(4), Expr.multiply(x, c(3)), y)
+        step = combine_like_terms(source)
+        self.assertEqual(step.rule_id, "arithmetic.combine_like_terms")
+        self.assertEqual(
+            step.output_expr,
+            Expr.add(Expr.multiply(c(5), x), c(4), y),
+        )
+        self.assertEqual(step.conditions, ())
+        self.assertEqual(step.verification, VerificationStatus.UNVERIFIED)
+        bare = combine_like_terms(Expr.add(x, Expr.multiply(x, c(2)), y))
+        self.assertEqual(bare.output_expr, Expr.add(Expr.multiply(c(3), x), y))
+        cancelled = combine_like_terms(
+            Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(-2), x), y)
+        )
+        self.assertEqual(cancelled.output_expr, Expr.add(c(0), y))
+        single = combine_like_terms(Expr.add(x, x))
+        self.assertEqual(single.output_expr, Expr.multiply(c(2), x))
+        nested = Expr.multiply(
+            Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(3), x)), y
+        )
+        inner = combine_like_terms(nested, (0,))
+        self.assertEqual(inner.expression_path, (0,))
+        self.assertEqual(inner.output_expr, Expr.multiply(Expr.multiply(c(5), x), y))
+
+    # {
+    #   責務: [test_reject_invalid: 同類項のない和と不正な対象を拒否する],
+    #   処理: [1: 対象構造と位置の誤りを確認する], 引数: [], 戻り値: [],
+    # }
+    def test_reject_invalid(self):
+        from math_sim.learning.rules import combine_like_terms
+
+        x, y, c = Expr.symbol("x"), Expr.symbol("y"), Expr.constant
+        for source in (
+            x,
+            Expr.multiply(c(2), x),
+            Expr.add(x, y),
+            Expr.add(x, c(2), c(3)),
+            Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(2), y)),
+            Expr.power(Expr.add(x, x), c(2)),
+        ):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                combine_like_terms(source)
+        for path in ((-1,), (True,), (1,), [0], (0, 0)):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                combine_like_terms(Expr.add(x, x), path)
+        with self.assertRaises(TypeError):
+            combine_like_terms("x")
