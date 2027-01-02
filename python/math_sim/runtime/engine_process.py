@@ -30,6 +30,11 @@ class EngineProcess:
             repo_root / "build" / "Release" / "engines" / self.executable_name,
             repo_root / "build" / "Debug" / "engines" / self.executable_name,
         )
+        # Visual Studio などの複数構成ジェネレータは build/engines/<構成>/ へ出力する
+        candidates = candidates + tuple(
+            repo_root / "build" / "engines" / config / self.executable_name
+            for config in ("Release", "Debug", "RelWithDebInfo", "MinSizeRel")
+        )
         for candidate in candidates:
             if candidate.exists():
                 return candidate
