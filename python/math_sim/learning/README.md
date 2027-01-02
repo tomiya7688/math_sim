@@ -149,6 +149,9 @@ rules.py は定数演算からステップを生成する。
 和を含む二項積を各項との積の和へ展開する。項数は問わず、両方の因子が和の式や
 和を持たない積は拒否する。
 `arithmetic.factor_common_constant` は `factor_common_constant` を使い、和の共通の定数因数をくくり出す。
+`applicable_steps(expression)` は、現在の式に適用できる規則と位置を `RuleRequest` として列挙する。
+根から順に子ノードをたどり、各規則を試して成功した組だけを重複なく返す。
+走査は 64 ノード、深さ 32、結果は 32 件で打ち切る。式でない入力は TypeError となる。
 `arithmetic.combine_like_terms` は `combine_like_terms` を使い、入れ子の和を平坦化して
 同類項の係数を合計する。定数だけの項はまとめない。
 `arithmetic.remove_power_zero` は明示的な指数 0 を扱い、底の非ゼロ条件を記録する。
@@ -306,6 +309,9 @@ GUI の Learning Trace は `python/math_sim/ui/learning_trace_page.py` が担当
 Add step は選択した規則を規則列の末尾へ足し、Remove last は末尾の規則を除く。
 規則列が空になったときは `[]` を書き、実行時に規則数が足りないことを表示する。
 位置に整数以外が入っている場合や規則列が JSON として不正な場合は、理由を表示して書き換えない。
+Suggest steps は表示中のステップの出力式（未実行なら課題の開始式）に対して
+`applicable_steps` を呼び、適用できる規則と位置を一覧する。
+規則列が JSON として不正な場合は `rules must be a JSON array` と表示する。
 自動再生は 1200 ミリ秒ごとに次のステップへ進み、末尾のステップで止まる。
 末尾から再生したときは先頭へ戻ってから進み、Stop は予約済みの表示だけを取り消す。
 実行や移動の前に自動再生は取り消す。

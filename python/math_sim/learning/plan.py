@@ -56,6 +56,9 @@ _RULES = {
     "arithmetic.fold_exact_rational_power": fold_exact_rational_power,
 }
 _MAX_STEPS = 64
+_MAX_HINT_NODES = 64
+_MAX_HINT_DEPTH = 32
+_MAX_HINTS = 32
 _UNSPECIFIED_CONTEXT = object()
 
 
@@ -68,6 +71,46 @@ _UNSPECIFIED_CONTEXT = object()
 def available_rules() -> tuple[str, ...]:
     """List the rule identifiers that execute_plan accepts."""
     return tuple(_RULES)
+
+
+# {
+#   責務: [applicable_steps: 現在の式に適用できる規則と位置を列挙する],
+#   処理: [1: 式のノードを位置付きで走査する, 2: 各規則を試して成功した組を集める, 3: 重複を除いて上限まで返す],
+#   引数: [expression: 現在の式],
+#   戻り値: [適用できる規則要求の列],
+#   エラー: [式でなければTypeError]
+# }
+def applicable_steps(expression: Expr) -> tuple[RuleRequest, ...]:
+    """List the rule requests that can be applied to an expression."""
+    if not isinstance(expression, Expr):
+        raise TypeError("expression must be an Expr")
+    hints = []
+    seen = set()
+    pending = [(expression, ())]
+    visited = 0
+    while pending and visited < _MAX_HINT_NODES and len(hints) < _MAX_HINTS:
+        node, path = pending.pop()
+        visited += 1
+        if len(path) < _MAX_HINT_DEPTH:
+            pending.extend(
+                (child, path + (index,))
+                for index, child in reversed(list(enumerate(node.args)))
+            )
+        for rule in _RULES.values():
+            try:
+                step = rule(expression, path)
+            except (ValueError, TypeError, RecursionError):
+                continue
+            if step.rule_id not in _RULES:
+                continue
+            key = (step.rule_id, path)
+            if key in seen:
+                continue
+            seen.add(key)
+            hints.append(RuleRequest(step.rule_id, path))
+            if len(hints) >= _MAX_HINTS:
+                break
+    return tuple(hints)
 
 
 # {
