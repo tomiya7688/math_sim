@@ -8,6 +8,7 @@ SUBCATEGORIES = (
     Subcategory("structures", "math", "構造・生成", order=20),
     Subcategory("machine_learning", "information", "機械学習", order=10),
     Subcategory("algorithms", "information", "アルゴリズム", order=20),
+    Subcategory("signal_processing", "information", "信号処理", order=30),
     Subcategory("human_body", "biology", "人体", order=10),
 )
 
@@ -86,6 +87,18 @@ DEMOS = (
         description="同じ条件で複数の迷路生成法を比較します。",
         order=50,
         tags=("迷路", "生成アルゴリズム", "比較"),
+    ),
+    DemoDescriptor(
+        "cutoff_frequency",
+        "Cutoff Frequency",
+        "cutoff_frequency",
+        "information",
+        "signal_processing",
+        description="RC 回路の遮断周波数を3段階の途中計算で求めます。",
+        order=10,
+        tags=("信号処理", "フィルタ", "遮断周波数"),
+        aliases=("Cutoff Frequency", "fc"),
+        related_subjects=("math",),
     ),
 )
 

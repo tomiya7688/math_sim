@@ -8,6 +8,7 @@ from math_sim.application.learning_trace import LearningTraceCommand
 from math_sim.catalog import REGISTRY
 from math_sim.ui import theme
 from math_sim.ui.catalog_page import LearningCatalogPage
+from math_sim.ui.cutoff_frequency_page import CutoffFrequencyPage
 from math_sim.ui.describe_page import DescribePage
 from math_sim.ui.holm_page import HolmPage
 from math_sim.ui.interval_page import IntervalPage
@@ -66,6 +67,7 @@ class MainWindow(tk.Tk):
         self._nav_button("holm", "Holm Adjustment")
         self._nav_button("signed_rank", "Signed-Rank Test")
         self._nav_button("learning_trace", "Learning Trace")
+        self._nav_button("cutoff_frequency", "Cutoff Frequency")
         self._nav_button("monte_carlo", "Monte Carlo")
         self._nav_button("random_tree", "Random Tree")
         self._nav_button("perceptron", "Perceptron")
@@ -122,6 +124,10 @@ class MainWindow(tk.Tk):
                 self.page_host, lambda data: DataSignedRankTestCommand(lambda _: data)
             ),
             "learning_trace": LearningTracePage(self.page_host, LearningTraceCommand),
+            "cutoff_frequency": CutoffFrequencyPage(
+                self.page_host,
+                self.services.cutoff_frequency.compute,
+            ),
             "home": LearningCatalogPage(self.page_host, REGISTRY, self._open_demo),
             "monte_carlo": MonteCarloPage(
                 self.page_host,
