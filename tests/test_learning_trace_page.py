@@ -26,6 +26,8 @@ class LearningTracePageTests(unittest.TestCase):
         page.rules = Mock()
         page.rules.get.return_value = rules
         page.output = Mock()
+        page.hints = Mock()
+        page.hints.winfo_children.return_value = []
         page.result = None
         page.step_index = 0
         page.play_job = None
@@ -147,6 +149,24 @@ class LearningTracePageTests(unittest.TestCase):
         page.add_step()
         self.assertEqual(self.rendered(page), "Expected between 1 and 64 rules")
         page.rules.insert.assert_not_called()
+
+    def test_successful_add_clears_previous_errors_and_hints(self):
+        page = self.make_page('[{"rule_id": "arithmetic.add_constants", "path": []}]')
+        stale = Mock()
+        page.hints.winfo_children.return_value = [stale]
+        page.output.configure(text="old error")
+        page.add_hint_step(RuleRequest("arithmetic.combine_like_terms", (0,)))
+        stale.destroy.assert_called_once_with()
+        self.assertEqual(self.rendered(page), "")
+
+    def test_add_step_clears_stale_hints(self):
+        page = self.make_builder_page(
+            '[{"rule_id": "arithmetic.add_constants", "path": []}]'
+        )
+        stale = Mock()
+        page.hints.winfo_children.return_value = [stale]
+        page.add_step()
+        stale.destroy.assert_called_once_with()
 
     def test_remove_last_step_keeps_the_earlier_steps(self):
         page = self.make_page(

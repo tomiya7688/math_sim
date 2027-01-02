@@ -154,8 +154,8 @@ class LearningTracePage(tk.Frame):
         self.rules.insert("1.0", _requests_json(requests))
 
     # {
-    #   責務: [_invalidate_result: 入力変更時に以前の実行結果を破棄する],
-    #   処理: [1: 自動再生を止める, 2: 結果と表示位置を初期化する, 3: 古い表示を消す],
+    #   責務: [_invalidate_result: 入力変更時に以前の実行結果と候補を破棄する],
+    #   処理: [1: 自動再生を止める, 2: 結果と表示位置を初期化する, 3: 古い表示と候補を消す],
     #   引数: [],
     #   戻り値: []
     # }
@@ -164,6 +164,17 @@ class LearningTracePage(tk.Frame):
         self.result = None
         self.step_index = 0
         self.output.configure(text="")
+        self._clear_hints()
+
+    # {
+    #   責務: [_clear_hints: 表示中の候補行をすべて取り除く],
+    #   処理: [1: 候補欄の子を取り除く],
+    #   引数: [],
+    #   戻り値: []
+    # }
+    def _clear_hints(self):
+        for child in self.hints.winfo_children():
+            child.destroy()
 
     # {
     #   責務: [_rules_modified: 規則入力の変更を検知する],
@@ -184,8 +195,7 @@ class LearningTracePage(tk.Frame):
     # }
     def suggest_steps(self):
         """Show the applicable rules as rows that append the step when pressed."""
-        for child in self.hints.winfo_children():
-            child.destroy()
+        self._clear_hints()
         try:
             actions = self.hint_actions()
         except (ValueError, TypeError, RecursionError) as exc:
