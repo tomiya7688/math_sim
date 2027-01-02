@@ -29,13 +29,13 @@ f_c = omega_c / (2 * pi)
 波形の表示、フィルタ設計、グラフ描画は扱いません。上位層は標準出力の JSON を読み、
 単位と途中計算を表示します。
 
-## 構造
+## 構成
 
 - `cpp/include/math_sim/cutoff_frequency.hpp`: 計算と入力検査（`math_sim::signal::cutoff_frequency`）。
 - `cpp/engines/cutoff_frequency/main.cpp`: 引数の解釈と JSON 出力。
 - `python/math_sim/engines/cutoff_frequency.py`: Python から起動するアダプタと結果型。
 
-## 実行とテスト
+## 実行・テスト
 
 ```text
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -50,7 +50,7 @@ cmake --build build --config Release
 - Python テスト: `python -m unittest discover -s tests -p test_cutoff_frequency.py`。
 - ネイティブ起動の確認: `python -m unittest discover -s tests/e2e -p test_native_engines.py`。
 
-## 出力とエラー
+## 入出力とエラー
 
 出力は1行の JSON です。`simulation`、`resistance`、`capacitance`、`time_constant`、
 `angular_cutoff`、`cutoff_hz`、`unit`、`steps` を持ちます。`steps` の各要素は
@@ -59,7 +59,7 @@ cmake --build build --config Release
 抵抗または静電容量が数値でない、0 以下、有限でない場合は標準エラーへ理由を出して終了コード 1 を返します。
 計算結果が有限で正にならない場合も同じく終了コード 1 を返します。
 
-## 制限
+## 制約
 
 - 扱うのは1次の RC 回路のみです。RLC や高次のフィルタは扱いません。
 - 計算は倍精度のみで、誤差の保証や区間評価は行いません。
