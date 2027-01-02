@@ -38,8 +38,13 @@ f_c = omega_c / (2 * pi)
 ## 実行とテスト
 
 ```text
-cutoff_frequency --resistance 1000 --capacitance 0.000001
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+./build/engines/cutoff_frequency --resistance 1000 --capacitance 0.000001
 ```
+
+複数構成のジェネレータ（Visual Studio など）では実行ファイルが `build/engines/Release/` や
+`build/engines/Debug/` の下にできます。Python 側の `EngineProcess` はどちらの配置も探します。
 
 - C++ テスト: `ctest --test-dir build --output-on-failure`（`cutoff_frequency_test`）。
 - Python テスト: `python -m unittest discover -s tests -p test_cutoff_frequency.py`。

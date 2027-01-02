@@ -34,6 +34,10 @@ inline CutoffFrequencyResult cutoff_frequency(
     }
 
     const double omega = 1.0 / tau;
+    if (!std::isfinite(omega) || !(omega > 0.0)) {
+        throw std::invalid_argument("angular cutoff is out of range");
+    }
+
     const double hz = omega / (2.0 * 3.14159265358979323846);
     if (!std::isfinite(hz) || !(hz > 0.0)) {
         throw std::invalid_argument("cutoff frequency is out of range");

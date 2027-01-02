@@ -24,6 +24,7 @@ class EngineProcess:
             return packaged
 
         repo_root = Path(__file__).resolve().parents[3]
+        # 探索順は「同梱 → 単一構成のビルド → 構成別のビルド」で、最初に見つかったものを使う
         candidates = (
             repo_root / "build" / "engines" / self.executable_name,
             repo_root / "build" / self.executable_name,

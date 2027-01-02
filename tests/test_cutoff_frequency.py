@@ -49,6 +49,11 @@ class CutoffFrequencyAdapterTests(unittest.TestCase):
         for value in ("1000", None, True):
             with self.subTest(value=value), self.assertRaises(TypeError):
                 cutoff_frequency(value, 1e-06)
+            with (
+                self.subTest(value=value, side="capacitance"),
+                self.assertRaises(TypeError),
+            ):
+                cutoff_frequency(1000.0, value)
 
     def test_payload_is_parsed_into_steps(self):
         result = _parse_result(_PAYLOAD)
@@ -70,7 +75,12 @@ class CutoffFrequencyAdapterTests(unittest.TestCase):
             {**_PAYLOAD, "simulation": "other"},
             {**_PAYLOAD, "steps": []},
             {**_PAYLOAD, "steps": [{"id": "cutoff"}]},
+            {**_PAYLOAD, "steps": "not a list"},
+            {**_PAYLOAD, "cutoff_hz": float("nan")},
+            {**_PAYLOAD, "unit": 3},
             {key: value for key, value in _PAYLOAD.items() if key != "cutoff_hz"},
+            None,
+            [],
         ):
             with self.subTest(payload=payload), self.assertRaises(RuntimeError):
                 _parse_result(payload)

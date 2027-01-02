@@ -63,6 +63,37 @@ def _positive_number(value: Any, name: str) -> float:
 
 
 # {
+#   責務: [_finite_number: エンジンの数値項目が有限か確認して返す],
+#   処理: [1: 数値型か確認する, 2: 有限か確認する, 3: 倍精度で返す],
+#   引数: [payload: 項目を持つ辞書, name: 項目名],
+#   戻り値: [有限の倍精度値],
+#   エラー: [項目が無い、型違い、有限でない場合はRuntimeError]
+# }
+def _finite_number(payload: dict[str, Any], name: str) -> float:
+    value = payload.get(name)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise RuntimeError(f"engine returned an invalid {name}")
+    number = float(value)
+    if not math.isfinite(number):
+        raise RuntimeError(f"engine returned a non-finite {name}")
+    return number
+
+
+# {
+#   責務: [_text: エンジンの文字列項目を確認して返す],
+#   処理: [1: 文字列型か確認する, 2: 値を返す],
+#   引数: [payload: 項目を持つ辞書, name: 項目名],
+#   戻り値: [文字列],
+#   エラー: [項目が無い、文字列でない場合はRuntimeError]
+# }
+def _text(payload: dict[str, Any], name: str) -> str:
+    value = payload.get(name)
+    if not isinstance(value, str) or not value:
+        raise RuntimeError(f"engine returned an invalid {name}")
+    return value
+
+
+# {
 #   責務: [_parse_result: エンジンの JSON を結果へ変換する],
 #   処理: [1: 必須項目の型を確認する, 2: 途中計算の列を読む, 3: 結果を作る],
 #   引数: [payload: エンジンが返した JSON オブジェクト],
@@ -70,36 +101,35 @@ def _positive_number(value: Any, name: str) -> float:
 #   エラー: [項目の不足や型違いはRuntimeError]
 # }
 def _parse_result(payload: dict[str, Any]) -> CutoffFrequencyResult:
+    if not isinstance(payload, dict):
+        raise RuntimeError("engine payload must be an object")
     if payload.get("simulation") != "cutoff_frequency":
         raise RuntimeError("engine returned an unexpected simulation name")
     raw_steps = payload.get("steps")
     if not isinstance(raw_steps, list) or not raw_steps:
         raise RuntimeError("engine returned an unexpected step list")
+    steps = []
     for step in raw_steps:
         if not isinstance(step, dict) or set(step) != set(_STEP_FIELDS):
             raise RuntimeError("engine returned an unexpected step shape")
-    try:
-        steps = tuple(
+        steps.append(
             CutoffStep(
-                id=str(step["id"]),
-                formula=str(step["formula"]),
-                substitution=str(step["substitution"]),
-                value=float(step["value"]),
-                unit=str(step["unit"]),
+                id=_text(step, "id"),
+                formula=_text(step, "formula"),
+                substitution=_text(step, "substitution"),
+                value=_finite_number(step, "value"),
+                unit=_text(step, "unit"),
             )
-            for step in raw_steps
         )
-        return CutoffFrequencyResult(
-            resistance=float(payload["resistance"]),
-            capacitance=float(payload["capacitance"]),
-            time_constant=float(payload["time_constant"]),
-            angular_cutoff=float(payload["angular_cutoff"]),
-            cutoff_hz=float(payload["cutoff_hz"]),
-            unit=str(payload["unit"]),
-            steps=steps,
-        )
-    except (KeyError, TypeError, ValueError) as exc:
-        raise RuntimeError("engine returned an unexpected payload") from exc
+    return CutoffFrequencyResult(
+        resistance=_finite_number(payload, "resistance"),
+        capacitance=_finite_number(payload, "capacitance"),
+        time_constant=_finite_number(payload, "time_constant"),
+        angular_cutoff=_finite_number(payload, "angular_cutoff"),
+        cutoff_hz=_finite_number(payload, "cutoff_hz"),
+        unit=_text(payload, "unit"),
+        steps=tuple(steps),
+    )
 
 
 # {

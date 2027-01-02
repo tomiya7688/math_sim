@@ -18,7 +18,7 @@ void check(bool condition, const std::string& message) {
 }
 
 void check_close(double actual, double expected, const std::string& message) {
-    const double tolerance = 1e-12 * std::max(1.0, std::abs(expected));
+    const double tolerance = 1e-12 * std::abs(expected) + 1e-300;
     check(std::abs(actual - expected) <= tolerance, message);
 }
 
@@ -69,6 +69,18 @@ int main() {
     check_throws(
         [] { math_sim::signal::cutoff_frequency(1000.0, INFINITY); },
         "infinite capacitance is rejected"
+    );
+
+    const auto extreme = math_sim::signal::cutoff_frequency(1.0e300, 1.0e-300);
+    check_close(extreme.time_constant_seconds, 1.0, "extreme scale time constant");
+    check_close(extreme.angular_cutoff_rad_per_second, 1.0, "extreme scale angular cutoff");
+    check_throws(
+        [] { math_sim::signal::cutoff_frequency(1.0e300, 1.0e300); },
+        "overflowing time constant is rejected"
+    );
+    check_throws(
+        [] { math_sim::signal::cutoff_frequency(1.0e-300, 1.0e-300); },
+        "underflowing angular cutoff is rejected"
     );
 
     if (failures != 0) {
