@@ -295,6 +295,22 @@ class LearningPlanTests(unittest.TestCase):
         unreachable = Expr.multiply(c(2), x)
         self.assertIsNone(shortest_plan(source, unreachable, max_depth=1, max_states=2))
 
+    def test_shortest_plan_keeps_boundary_limits_workable(self):
+        from math_sim.learning.plan import shortest_plan
+
+        c = Expr.constant
+        x = Expr.symbol("x")
+        source = Expr.add(c(2), c(3))
+        target = c(5)
+        # 開始式も展開数に含むため、上限 1 でも1手の解は見つかる
+        self.assertEqual(
+            shortest_plan(source, target, max_depth=1, max_states=1),
+            (RuleRequest("arithmetic.add_constants"),),
+        )
+        self.assertIsNone(
+            shortest_plan(source, Expr.multiply(c(2), x), max_depth=1, max_states=2)
+        )
+
     def test_shortest_plan_validates_arguments(self):
         from math_sim.learning.plan import shortest_plan
 

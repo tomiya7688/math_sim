@@ -142,10 +142,10 @@ def applicable_steps(expression: Expr) -> tuple[RuleRequest, ...]:
 
 
 # {
-#   責務: [shortest_plan: 現在の式から目標式へ至る最短の規則列を探す],
-#   処理: [1: 幅優先で式を展開する, 2: 目標式に一致したら経路を返す, 3: 深さと状態数の上限で打ち切る],
-#   引数: [expression: 開始式, target: 目標式, max_depth: 探索する深さの上限, max_states: 展開する状態数の上限],
-#   戻り値: [規則要求の列。一致する経路が無ければNone],
+#   責務: [shortest_plan: 現在の式から目標式へ至る規則列を幅優先で探す],
+#   処理: [1: 展開した状態から候補を並べる, 2: 目標式に一致したら経路を返す, 3: 深さと展開数の上限で打ち切る],
+#   引数: [expression: 開始式, target: 目標式, max_depth: 深さの上限, max_states: 展開する状態数の上限],
+#   戻り値: [規則要求の列。上限内で見つからなければNone],
 #   エラー: [式でない入力はTypeError、上限が正の整数でなければValueError]
 # }
 def shortest_plan(
@@ -155,7 +155,7 @@ def shortest_plan(
     max_depth: int = 4,
     max_states: int = 64,
 ) -> tuple[RuleRequest, ...] | None:
-    """Search the shortest rule sequence from an expression to a target."""
+    """Search a rule sequence from an expression to a target within the bounds."""
     if not isinstance(expression, Expr) or not isinstance(target, Expr):
         raise TypeError("expression and target must be Expr objects")
     if not isinstance(max_depth, int) or isinstance(max_depth, bool) or max_depth < 1:
@@ -169,9 +169,11 @@ def shortest_plan(
     if same_expression(expression, target):
         return ()
     queue = deque([(expression, ())])
-    expanded = 1
+    expanded = 0
     while queue and expanded < max_states:
         current, plan = queue.popleft()
+        # 展開した状態の数には開始式も含める
+        expanded += 1
         if len(plan) >= max_depth:
             continue
         for hint in applicable_steps(current):
@@ -185,9 +187,6 @@ def shortest_plan(
             next_plan = plan + (hint,)
             if same_expression(following, target):
                 return next_plan
-            expanded += 1
-            if expanded >= max_states:
-                break
             queue.append((following, next_plan))
     return None
 
