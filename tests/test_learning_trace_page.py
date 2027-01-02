@@ -1,5 +1,6 @@
 """Headless regression tests for the learning trace view."""
 
+import json
 import unittest
 from unittest.mock import Mock
 
@@ -47,6 +48,138 @@ class LearningTracePageTests(unittest.TestCase):
         )
         assessment = TraceAssessment(AssessmentStatus.UNVERIFIED, (), "message")
         return Mock(trace=CalculationTrace(steps), assessment=assessment)
+
+    def make_builder_page(
+        self, rules, rule_id="arithmetic.factor_common_constant", path=""
+    ):
+        page = self.make_page(rules)
+        page.rule_choice = Mock()
+        page.rule_choice.get.return_value = rule_id
+        page.path_text = Mock()
+        page.path_text.get.return_value = path
+        return page
+
+    def test_add_step_appends_the_selected_rule(self):
+        page = self.make_builder_page(
+            '[{"rule_id": "arithmetic.add_constants", "path": []}]', path="1"
+        )
+        page.add_step()
+        written = page.rules.insert.call_args.args[1]
+        self.assertEqual(
+            written,
+            '[{"rule_id": "arithmetic.add_constants", "path": []}, '
+            '{"rule_id": "arithmetic.factor_common_constant", "path": [1]}]',
+        )
+        page.rules.delete.assert_called_once_with("1.0", "end")
+        self.assertEqual(self.rendered(page), "")
+
+    def test_add_step_starts_from_an_empty_box(self):
+        page = self.make_builder_page(
+            "   ", rule_id="arithmetic.add_constants", path=" 0 , 1 "
+        )
+        page.add_step()
+        self.assertEqual(
+            page.rules.insert.call_args.args[1],
+            '[{"rule_id": "arithmetic.add_constants", "path": [0, 1]}]',
+        )
+
+    def test_add_step_reports_an_invalid_path(self):
+        page = self.make_builder_page("[]", path="a")
+        page.add_step()
+        self.assertEqual(self.rendered(page), "path must contain nonnegative integers")
+        page.rules.insert.assert_not_called()
+
+    def test_add_step_reports_invalid_existing_rules(self):
+        page = self.make_builder_page("not json")
+        page.add_step()
+        self.assertEqual(self.rendered(page), "rules must be a JSON array")
+        page.rules.insert.assert_not_called()
+
+    def test_builder_rejects_rules_that_are_not_an_array(self):
+        for payload in ("{}", "[]x", "null"):
+            with self.subTest(payload=payload):
+                page = self.make_builder_page(payload)
+                page.add_step()
+                self.assertEqual(self.rendered(page), "rules must be a JSON array")
+                page.rules.insert.assert_not_called()
+
+    def test_builder_rejects_invalid_paths_in_the_rules_box(self):
+        for payload in (
+            '[{"rule_id": "arithmetic.add_constants", "path": [-1]}]',
+            '[{"rule_id": "arithmetic.add_constants", "path": [true]}]',
+            '[{"rule_id": "arithmetic.add_constants", "path": ["1"]}]',
+        ):
+            with self.subTest(payload=payload):
+                page = self.make_builder_page(payload)
+                page.add_step()
+                self.assertEqual(
+                    self.rendered(page), "Expected a path of at most 64 indices"
+                )
+                page.rules.insert.assert_not_called()
+
+    def test_remove_last_step_reports_invalid_rules(self):
+        page = self.make_page("not json")
+        page.remove_last_step()
+        self.assertEqual(self.rendered(page), "rules must be a JSON array")
+        page.rules.insert.assert_not_called()
+
+    def test_add_step_keeps_working_after_removing_every_step(self):
+        page = self.make_builder_page(
+            '[{"rule_id": "arithmetic.add_constants", "path": []}]',
+            rule_id="arithmetic.add_constants",
+        )
+        page.remove_last_step()
+        self.assertEqual(page.rules.insert.call_args.args[1], "[]")
+        page.rules.get.return_value = "[]"
+        page.add_step()
+        self.assertEqual(
+            page.rules.insert.call_args.args[1],
+            '[{"rule_id": "arithmetic.add_constants", "path": []}]',
+        )
+
+    def test_add_step_stops_at_the_rule_limit(self):
+        page = self.make_builder_page(
+            json.dumps(
+                [{"rule_id": "arithmetic.add_constants", "path": []} for _ in range(64)]
+            )
+        )
+        page.add_step()
+        self.assertEqual(self.rendered(page), "Expected between 1 and 64 rules")
+        page.rules.insert.assert_not_called()
+
+    def test_remove_last_step_keeps_the_earlier_steps(self):
+        page = self.make_page(
+            '[{"rule_id": "arithmetic.add_constants", "path": []}, '
+            '{"rule_id": "arithmetic.multiply_constants", "path": [1]}]'
+        )
+        page.remove_last_step()
+        self.assertEqual(
+            page.rules.insert.call_args.args[1],
+            '[{"rule_id": "arithmetic.add_constants", "path": []}]',
+        )
+
+    def test_remove_last_step_on_the_only_step_writes_an_empty_list(self):
+        page = self.make_page('[{"rule_id": "arithmetic.add_constants", "path": []}]')
+        page.remove_last_step()
+        self.assertEqual(page.rules.insert.call_args.args[1], "[]")
+
+    def test_remove_last_step_without_steps_explains_the_state(self):
+        page = self.make_page("   ")
+        page.remove_last_step()
+        self.assertEqual(self.rendered(page), "There are no steps to remove")
+        page.rules.insert.assert_not_called()
+
+    def test_path_text_parsing(self):
+        from math_sim.ui.learning_trace_page import _parse_path_text
+
+        self.assertEqual(_parse_path_text(""), ())
+        self.assertEqual(_parse_path_text("  1 "), (1,))
+        self.assertEqual(_parse_path_text("0, 1"), (0, 1))
+        for text in ("1,", "-1", "a", "1.0"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                _parse_path_text(text)
+        with self.assertRaises(TypeError):
+            _parse_path_text(3)
 
     def test_empty_rules_run_the_exercise_defaults(self):
         page = self.make_page("   \n")
