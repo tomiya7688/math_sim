@@ -190,6 +190,24 @@ class LearningTracePageTests(unittest.TestCase):
         self.assertEqual(self.rendered(page), "There are no steps to remove")
         page.rules.insert.assert_not_called()
 
+    def test_solve_exercise_fills_a_working_plan(self):
+        page = self.make_page("", exercise="like_terms")
+        page.solve_exercise()
+        written = json.loads(page.rules.insert.call_args.args[1])
+        self.assertEqual(len(written), 3)
+        result = LearningTraceCommand().execute(
+            "like_terms",
+            tuple(
+                RuleRequest(entry["rule_id"], tuple(entry["path"])) for entry in written
+            ),
+        )
+        self.assertEqual(result.assessment.status, AssessmentStatus.UNVERIFIED)
+
+    def test_solve_exercise_reports_unknown_exercises(self):
+        page = self.make_page("", exercise="unknown")
+        page.solve_exercise()
+        self.assertEqual(self.rendered(page), "Unknown exercise")
+
     def test_hint_actions_name_the_suggested_steps(self):
         page = self.make_page("", exercise="addition")
         page.result = None
