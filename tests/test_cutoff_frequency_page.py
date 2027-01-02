@@ -82,6 +82,15 @@ class CutoffFrequencyPageTests(unittest.TestCase):
         self.assertEqual(self.rendered(page), "engine not built")
         self.assertIsNone(page.result)
 
+    def test_unexpected_result_shape_is_reported(self):
+        for value in (None, SimpleNamespace(cutoff_hz=1.0)):
+            with self.subTest(value=value):
+                page = self.make_page()
+                page._calculator = Mock(return_value=value)
+                CutoffFrequencyPage.run(page)
+                self.assertTrue(self.rendered(page))
+                self.assertIsNone(page.result)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -73,18 +73,19 @@ class CutoffFrequencyPage(tk.Frame):
             resistance = _parse_field(self.resistance.get(), "Resistance (ohm)")
             capacitance = _parse_field(self.capacitance.get(), "Capacitance (F)")
             result = self._calculator(resistance, capacitance)
-        except (ValueError, TypeError, RuntimeError) as exc:
+            # 表示で必要な属性が欠けている場合も例外を画面へ出す
+            lines = [
+                f"f_c = {result.cutoff_hz:g} {result.unit}",
+                f"tau = {result.time_constant:g} s",
+                f"omega_c = {result.angular_cutoff:g} rad/s",
+            ]
+            lines.extend(
+                f"{step.formula}: {step.substitution} = {step.value:g} {step.unit}"
+                for step in result.steps
+            )
+        except (ValueError, TypeError, RuntimeError, AttributeError) as exc:
             self.result = None
             self.output.configure(text=str(exc))
             return
         self.result = result
-        lines = [
-            f"f_c = {result.cutoff_hz:g} {result.unit}",
-            f"tau = {result.time_constant:g} s",
-            f"omega_c = {result.angular_cutoff:g} rad/s",
-        ]
-        lines.extend(
-            f"{step.formula}: {step.substitution} = {step.value:g} {step.unit}"
-            for step in result.steps
-        )
         self.output.configure(text="\n".join(lines))
