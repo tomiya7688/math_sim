@@ -74,6 +74,33 @@ def available_rules() -> tuple[str, ...]:
 
 
 # {
+#   責務: [RuleRequest: 適用する規則と位置を保持する],
+#   フィールド: [rule_id: 規則識別子, path: 現在の式内の位置]
+# }
+@dataclass(frozen=True)
+class RuleRequest:
+    """Identify a supported rule and its path in the current expression."""
+
+    rule_id: str
+    path: tuple[int, ...] = ()
+
+    # {
+    #   責務: [__post_init__: 規則と位置の形式を検査する],
+    #   処理: [1: 規則 ID を確認する, 2: 位置の添字を確認する],
+    #   引数: [],
+    #   戻り値: [],
+    #   エラー: [不正な規則または位置]
+    # }
+    def __post_init__(self) -> None:
+        if not isinstance(self.rule_id, str) or self.rule_id not in _RULES:
+            raise ValueError("unsupported rule_id")
+        if not isinstance(self.path, tuple) or not all(
+            type(index) is int and index >= 0 for index in self.path
+        ):
+            raise ValueError("path must contain nonnegative integer indices")
+
+
+# {
 #   責務: [applicable_steps: 現在の式に適用できる規則と位置を列挙する],
 #   処理: [1: 式のノードを位置付きで走査する, 2: 各規則を試して成功した組を集める, 3: 重複を除いて上限まで返す],
 #   引数: [expression: 現在の式],
@@ -111,33 +138,6 @@ def applicable_steps(expression: Expr) -> tuple[RuleRequest, ...]:
             if len(hints) >= _MAX_HINTS:
                 break
     return tuple(hints)
-
-
-# {
-#   責務: [RuleRequest: 適用する規則と位置を保持する],
-#   フィールド: [rule_id: 規則識別子, path: 現在の式内の位置]
-# }
-@dataclass(frozen=True)
-class RuleRequest:
-    """Identify a supported rule and its path in the current expression."""
-
-    rule_id: str
-    path: tuple[int, ...] = ()
-
-    # {
-    #   責務: [__post_init__: 規則と位置の形式を検査する],
-    #   処理: [1: 規則 ID を確認する, 2: 位置の添字を確認する],
-    #   引数: [],
-    #   戻り値: [],
-    #   エラー: [不正な規則または位置]
-    # }
-    def __post_init__(self) -> None:
-        if not isinstance(self.rule_id, str) or self.rule_id not in _RULES:
-            raise ValueError("unsupported rule_id")
-        if not isinstance(self.path, tuple) or not all(
-            type(index) is int and index >= 0 for index in self.path
-        ):
-            raise ValueError("path must contain nonnegative integer indices")
 
 
 # {
