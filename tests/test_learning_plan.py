@@ -249,6 +249,36 @@ class LearningPlanTests(unittest.TestCase):
         with self.subTest("root first"):
             self.assertEqual(hints[0].path, ())
 
+    def test_applicable_steps_are_ordered_from_the_root_left_to_right(self):
+        from math_sim.learning.plan import applicable_steps
+
+        c = Expr.constant
+        source = Expr.add(
+            Expr.multiply(c(2), c(3)),
+            Expr.multiply(c(4), c(5)),
+            Expr.multiply(c(6), c(7)),
+        )
+        paths = [hint.path for hint in applicable_steps(source)]
+        self.assertEqual(paths, [(0,), (1,), (2,)])
+
+    def test_every_hint_executes_on_representative_expressions(self):
+        from math_sim.learning.plan import applicable_steps
+
+        c = Expr.constant
+        x = Expr.symbol("x")
+        for source in (
+            Expr.add(c(2), c(3)),
+            Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(4), x)),
+            Expr.multiply(c(2), Expr.add(x, c(3))),
+            Expr.power(x, c(0)),
+            Expr.multiply(x, Expr.power(x, c(-1))),
+        ):
+            for hint in applicable_steps(source):
+                with self.subTest(source=source, hint=hint):
+                    trace = execute_plan(source, (hint,))
+                    self.assertEqual(trace.steps[0].rule_id, hint.rule_id)
+                    self.assertEqual(trace.steps[0].expression_path, hint.path)
+
     def test_applicable_steps_rejects_non_expressions(self):
         from math_sim.learning.plan import applicable_steps
 
