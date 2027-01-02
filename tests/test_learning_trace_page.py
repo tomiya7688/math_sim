@@ -169,6 +169,42 @@ class LearningTracePageTests(unittest.TestCase):
         self.assertEqual(self.rendered(page), "There are no steps to remove")
         page.rules.insert.assert_not_called()
 
+    def test_suggest_steps_lists_rules_for_the_exercise_source(self):
+        page = self.make_page("", exercise="addition")
+        page.result = None
+        page.hints = Mock()
+        page.suggest_steps()
+        text = page.hints.configure.call_args.kwargs["text"]
+        self.assertIn("arithmetic.add_constants at path []", text)
+
+    def test_suggest_steps_uses_the_displayed_step_output(self):
+        steps = (
+            CalculationStep(
+                "step-one",
+                Expr.constant(5),
+                Expr.add(Expr.constant(2), Expr.constant(3)),
+                (),
+                "説明",
+            ),
+        )
+        assessment = TraceAssessment(AssessmentStatus.UNVERIFIED, (), "message")
+        page = self.make_page("", exercise="unknown")
+        page.result = Mock(trace=CalculationTrace(steps), assessment=assessment)
+        page.step_index = 0
+        page.hints = Mock()
+        page.suggest_steps()
+        text = page.hints.configure.call_args.kwargs["text"]
+        self.assertIn("arithmetic.add_constants at path []", text)
+
+    def test_suggest_steps_reports_unknown_exercises(self):
+        page = self.make_page("", exercise="unknown")
+        page.result = None
+        page.hints = Mock()
+        page.suggest_steps()
+        self.assertEqual(
+            page.hints.configure.call_args.kwargs["text"], "Unknown exercise"
+        )
+
     def test_path_text_parsing(self):
         from math_sim.ui.learning_trace_page import _parse_path_text
 

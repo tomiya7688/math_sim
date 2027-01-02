@@ -5,7 +5,7 @@ import tkinter as tk
 
 from math_sim.application.learning_trace import LearningTraceCommand
 from math_sim.learning.expression import format_expression
-from math_sim.learning.plan import RuleRequest, available_rules
+from math_sim.learning.plan import RuleRequest, applicable_steps, available_rules
 from math_sim.ui import theme
 
 _MAX_RULES = 64
@@ -120,8 +120,19 @@ class LearningTracePage(tk.Frame):
             ("Next step", self.show_next),
             ("Play", self.start_play),
             ("Stop", self.stop_play),
+            ("Suggest steps", self.suggest_steps),
         ):
             tk.Button(buttons, text=label, command=command).pack(side="left")
+
+        self.hints = tk.Label(
+            self,
+            text="",
+            bg=theme.BG,
+            fg=theme.TEXT,
+            justify="left",
+            wraplength=700,
+        )
+        self.hints.pack(anchor="w")
 
         self.output = tk.Label(
             self, bg=theme.BG, fg=theme.TEXT, justify="left", wraplength=700
@@ -171,6 +182,42 @@ class LearningTracePage(tk.Frame):
         if self.rules.edit_modified():
             self.rules.edit_modified(False)
             self._invalidate_result()
+
+    # {
+    #   責務: [suggest_steps: 表示中の式に適用できる規則と位置を一覧する],
+    #   処理: [1: 対象の式を決める, 2: 適用できる規則を集める, 3: 無ければ理由を、あれば一覧を表示する],
+    #   引数: [],
+    #   戻り値: []
+    # }
+    def suggest_steps(self):
+        """List the rules and positions that can be applied to the current expression."""
+        try:
+            hints = applicable_steps(self._hint_expression())
+        except (ValueError, TypeError, RecursionError) as exc:
+            self.hints.configure(text=str(exc))
+            return
+        if not hints:
+            self.hints.configure(text="No rule can be applied")
+            return
+        self.hints.configure(
+            text="\n".join(
+                f"{hint.rule_id} at path {list(hint.path)}" for hint in hints
+            )
+        )
+
+    # {
+    #   責務: [_hint_expression: ヒントの対象にする現在の式を決める],
+    #   処理: [1: 実行結果があれば表示中のステップの出力を使う, 2: 無ければ課題の開始式を使う],
+    #   引数: [],
+    #   戻り値: [対象の式],
+    #   エラー: [課題が不明ならValueError]
+    # }
+    def _hint_expression(self):
+        if self.result is not None and self.result.trace.steps:
+            steps = self.result.trace.steps
+            index = max(0, min(self.step_index, len(steps) - 1))
+            return steps[index].output_expr
+        return self._command_factory().expected_expressions(self.exercise.get())[0]
 
     # {
     #   責務: [add_step: 選択した規則と位置を最後のステップとして追加する],

@@ -232,6 +232,70 @@ class LearningPlanTests(unittest.TestCase):
             ),
         )
 
+    def test_applicable_steps_lists_executable_hints(self):
+        from math_sim.learning.plan import applicable_steps
+
+        c = Expr.constant
+        x = Expr.symbol("x")
+        source = Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(4), x))
+        hints = applicable_steps(source)
+        self.assertIn(RuleRequest("arithmetic.combine_like_terms"), hints)
+        for hint in hints:
+            with self.subTest(hint=hint):
+                trace = execute_plan(source, (hint,))
+                self.assertEqual(trace.steps[0].rule_id, hint.rule_id)
+        with self.subTest("no hints for a symbol"):
+            self.assertEqual(applicable_steps(x), ())
+        with self.subTest("root first"):
+            self.assertEqual(hints[0].path, ())
+
+    def test_applicable_steps_are_ordered_from_the_root_left_to_right(self):
+        from math_sim.learning.plan import applicable_steps
+
+        c = Expr.constant
+        source = Expr.add(
+            Expr.multiply(c(2), c(3)),
+            Expr.multiply(c(4), c(5)),
+            Expr.multiply(c(6), c(7)),
+        )
+        paths = [hint.path for hint in applicable_steps(source)]
+        self.assertEqual(paths, [(0,), (1,), (2,)])
+
+    def test_every_hint_executes_on_representative_expressions(self):
+        from math_sim.learning.plan import applicable_steps
+
+        c = Expr.constant
+        x = Expr.symbol("x")
+        for source in (
+            Expr.add(c(2), c(3)),
+            Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(4), x)),
+            Expr.multiply(c(2), Expr.add(x, c(3))),
+            Expr.power(x, c(0)),
+            Expr.multiply(x, Expr.power(x, c(-1))),
+        ):
+            for hint in applicable_steps(source):
+                with self.subTest(source=source, hint=hint):
+                    trace = execute_plan(source, (hint,))
+                    self.assertEqual(trace.steps[0].rule_id, hint.rule_id)
+                    self.assertEqual(trace.steps[0].expression_path, hint.path)
+
+    def test_applicable_steps_rejects_non_expressions(self):
+        from math_sim.learning.plan import applicable_steps
+
+        for value in ("x", 3, None):
+            with self.subTest(value=value), self.assertRaises(TypeError):
+                applicable_steps(value)
+
+    def test_applicable_steps_is_bounded(self):
+        from math_sim.learning.plan import applicable_steps
+
+        source = Expr.add(
+            *[Expr.multiply(Expr.constant(2), Expr.constant(3)) for _ in range(40)]
+        )
+        hints = applicable_steps(source)
+        self.assertLessEqual(len(hints), 32)
+        self.assertEqual(len(hints), len({(hint.rule_id, hint.path) for hint in hints}))
+
     def test_like_terms_plan_combines_after_expansion(self):
         c = Expr.constant
         x = Expr.symbol("x")
