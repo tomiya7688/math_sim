@@ -9,11 +9,40 @@
 
 namespace {
 
+// {
+//   責務: [
+//     Options: コマンドラインで指定された回路の定数を保持する
+//   ],
+//   フィールド: [
+//     resistance: 抵抗（オーム）,
+//     capacitance: 静電容量（ファラド）
+//   ]
+// }
 struct Options {
     double resistance = 1000.0;
     double capacitance = 1.0e-6;
 };
 
+// {
+//   責務: [
+//     parse_double: 引数の文字列を倍精度へ変換し、末尾の余りを拒否する
+//   ],
+//   処理: [
+//     1: 数値として読める部分を取り出す,
+//     2: 読み残しがあれば拒否する,
+//     3: 値を返す
+//   ],
+//   引数: [
+//     text: 引数の文字列,
+//     name: エラー文言に使う引数名
+//   ],
+//   戻り値: [
+//     value: 変換した倍精度値
+//   ],
+//   エラー: [
+//     解釈できない、または末尾に余りがある場合は invalid_argument
+//   ]
+// }
 double parse_double(const std::string& text, const char* name) {
     std::size_t consumed = 0;
     const double value = std::stod(text, &consumed);
@@ -23,6 +52,26 @@ double parse_double(const std::string& text, const char* name) {
     return value;
 }
 
+// {
+//   責務: [
+//     parse_args: コマンドライン引数を解釈して回路の定数を作る
+//   ],
+//   処理: [
+//     1: 既知のオプションと値を読む,
+//     2: --help なら使い方を表示して終える,
+//     3: 未知や値の欠けた引数を拒否する
+//   ],
+//   引数: [
+//     argc: 引数の数,
+//     argv: 引数の配列
+//   ],
+//   戻り値: [
+//     options: 解釈した回路の定数
+//   ],
+//   エラー: [
+//     未知の引数や値の欠落は invalid_argument
+//   ]
+// }
 Options parse_args(int argc, char* argv[]) {
     Options options;
     for (int i = 1; i < argc; ++i) {
@@ -41,6 +90,21 @@ Options parse_args(int argc, char* argv[]) {
     return options;
 }
 
+// {
+//   責務: [
+//     short_number: JSON の文字列に埋め込む短い数値表記を作る
+//   ],
+//   処理: [
+//     1: 有効桁数を 10 に絞って文字列にする,
+//     2: 文字列を返す
+//   ],
+//   引数: [
+//     value: 表記する数値
+//   ],
+//   戻り値: [
+//     text: 短い数値表記
+//   ]
+// }
 std::string short_number(double value) {
     std::ostringstream stream;
     stream << std::setprecision(10) << value;
@@ -49,6 +113,26 @@ std::string short_number(double value) {
 
 }  // namespace
 
+// {
+//   責務: [
+//     main: 遮断周波数の結果と途中計算を JSON で出力する
+//   ],
+//   処理: [
+//     1: 引数を解釈して遮断周波数を計算する,
+//     2: 結果と3段階の途中計算を JSON にする,
+//     3: 標準出力へ書く
+//   ],
+//   引数: [
+//     argc: 引数の数,
+//     argv: 引数の配列
+//   ],
+//   戻り値: [
+//     status: 成功は 0、失敗は 1
+//   ],
+//   エラー: [
+//     入力や計算の失敗は標準エラーへ理由を書き、1 を返す
+//   ]
+// }
 int main(int argc, char* argv[]) {
     try {
         const Options options = parse_args(argc, argv);
