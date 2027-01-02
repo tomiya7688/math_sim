@@ -48,6 +48,23 @@ def _requests_json(requests) -> str:
 
 
 # {
+#   責務: [_load_rules_json: 入力欄の文字列を規則の配列として読む],
+#   処理: [1: JSON を解釈する, 2: 配列であることを確認する],
+#   引数: [text: 入力欄の文字列],
+#   戻り値: [項目の配列],
+#   エラー: [JSON として不正、または配列でなければValueError]
+# }
+def _load_rules_json(text):
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError("rules must be a JSON array") from exc
+    if not isinstance(data, list):
+        raise ValueError("rules must be a JSON array")
+    return data
+
+
+# {
 #   責務: [LearningTracePage: 固定課題の途中式を1ステップずつ表示する],
 #   フィールド: [result: 実行結果, step_index: 表示中のステップ位置, play_job: 自動再生の予約]
 # }
@@ -202,8 +219,8 @@ class LearningTracePage(tk.Frame):
         text = self.rules.get("1.0", "end")
         if isinstance(text, str) and not text.strip():
             return ()
-        data = json.loads(text)
-        if not isinstance(data, list) or len(data) > _MAX_RULES:
+        data = _load_rules_json(text)
+        if len(data) > _MAX_RULES:
             raise ValueError("Expected between 1 and 64 rules")
         return tuple(self._entry_request(entry) for entry in data)
 
@@ -330,8 +347,8 @@ class LearningTracePage(tk.Frame):
         if isinstance(text, str) and not text.strip():
             # 空欄は選択中の課題の既定の規則列として扱う
             return self._command_factory().default_requests(self.exercise.get())
-        data = json.loads(text)
-        if not isinstance(data, list) or not 1 <= len(data) <= _MAX_RULES:
+        data = _load_rules_json(text)
+        if not 1 <= len(data) <= _MAX_RULES:
             raise ValueError("Expected between 1 and 64 rules")
         return tuple(self._entry_request(entry) for entry in data)
 
@@ -347,7 +364,11 @@ class LearningTracePage(tk.Frame):
         if not isinstance(entry, dict) or set(entry) != {"rule_id", "path"}:
             raise ValueError("Expected rule_id and path")
         path = entry["path"]
-        if not isinstance(path, list) or len(path) > _MAX_RULES:
+        if (
+            not isinstance(path, list)
+            or len(path) > _MAX_RULES
+            or any(type(index) is not int or index < 0 for index in path)
+        ):
             raise ValueError("Expected a path of at most 64 indices")
         return RuleRequest(entry["rule_id"], tuple(path))
 

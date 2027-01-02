@@ -202,13 +202,35 @@ class LearningPlanTests(unittest.TestCase):
 
         rules = available_rules()
         self.assertIsInstance(rules, tuple)
-        self.assertIn("arithmetic.add_constants", rules)
-        self.assertIn("arithmetic.factor_common_constant", rules)
-        self.assertEqual(len(rules), len(set(rules)))
-        for rule_id in rules:
-            with self.subTest(rule_id=rule_id):
-                self.assertIsInstance(rule_id, str)
-                self.assertTrue(rule_id.startswith("arithmetic."))
+        self.assertEqual(
+            rules,
+            (
+                "arithmetic.fold_reciprocal",
+                "arithmetic.extract_reciprocal_sign",
+                "arithmetic.remove_double_reciprocal",
+                "arithmetic.cancel_reciprocal_product",
+                "arithmetic.collect_additive_constants",
+                "arithmetic.collect_multiplicative_constants",
+                "arithmetic.remove_double_negation",
+                "arithmetic.remove_additive_identity",
+                "arithmetic.remove_multiplicative_identity",
+                "arithmetic.remove_added_zero",
+                "arithmetic.remove_one_base_power",
+                "arithmetic.remove_power_one",
+                "arithmetic.remove_power_zero",
+                "arithmetic.remove_multiplied_zero",
+                "arithmetic.remove_zero_base_positive_integer_power",
+                "arithmetic.remove_subtracted_self",
+                "arithmetic.distribute_multiplication",
+                "arithmetic.combine_like_terms",
+                "arithmetic.factor_common_constant",
+                "arithmetic.remove_subtracted_zero",
+                "arithmetic.add_constants",
+                "arithmetic.multiply_constants",
+                "arithmetic.fold_integer_power",
+                "arithmetic.fold_exact_rational_power",
+            ),
+        )
 
     def test_like_terms_plan_combines_after_expansion(self):
         c = Expr.constant

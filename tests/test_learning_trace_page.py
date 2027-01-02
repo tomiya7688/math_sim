@@ -92,8 +92,50 @@ class LearningTracePageTests(unittest.TestCase):
     def test_add_step_reports_invalid_existing_rules(self):
         page = self.make_builder_page("not json")
         page.add_step()
-        self.assertNotEqual(self.rendered(page), "")
+        self.assertEqual(self.rendered(page), "rules must be a JSON array")
         page.rules.insert.assert_not_called()
+
+    def test_builder_rejects_rules_that_are_not_an_array(self):
+        for payload in ("{}", "[]x", "null"):
+            with self.subTest(payload=payload):
+                page = self.make_builder_page(payload)
+                page.add_step()
+                self.assertEqual(self.rendered(page), "rules must be a JSON array")
+                page.rules.insert.assert_not_called()
+
+    def test_builder_rejects_invalid_paths_in_the_rules_box(self):
+        for payload in (
+            '[{"rule_id": "arithmetic.add_constants", "path": [-1]}]',
+            '[{"rule_id": "arithmetic.add_constants", "path": [true]}]',
+            '[{"rule_id": "arithmetic.add_constants", "path": ["1"]}]',
+        ):
+            with self.subTest(payload=payload):
+                page = self.make_builder_page(payload)
+                page.add_step()
+                self.assertEqual(
+                    self.rendered(page), "Expected a path of at most 64 indices"
+                )
+                page.rules.insert.assert_not_called()
+
+    def test_remove_last_step_reports_invalid_rules(self):
+        page = self.make_page("not json")
+        page.remove_last_step()
+        self.assertEqual(self.rendered(page), "rules must be a JSON array")
+        page.rules.insert.assert_not_called()
+
+    def test_add_step_keeps_working_after_removing_every_step(self):
+        page = self.make_builder_page(
+            '[{"rule_id": "arithmetic.add_constants", "path": []}]',
+            rule_id="arithmetic.add_constants",
+        )
+        page.remove_last_step()
+        self.assertEqual(page.rules.insert.call_args.args[1], "[]")
+        page.rules.get.return_value = "[]"
+        page.add_step()
+        self.assertEqual(
+            page.rules.insert.call_args.args[1],
+            '[{"rule_id": "arithmetic.add_constants", "path": []}]',
+        )
 
     def test_add_step_stops_at_the_rule_limit(self):
         page = self.make_builder_page(
