@@ -197,6 +197,19 @@ class LearningPlanTests(unittest.TestCase):
                     target, (RuleRequest("arithmetic.distribute_multiplication", path),)
                 )
 
+    def test_available_rules_lists_the_supported_rules(self):
+        from math_sim.learning.plan import available_rules
+
+        rules = available_rules()
+        self.assertIsInstance(rules, tuple)
+        self.assertIn("arithmetic.add_constants", rules)
+        self.assertIn("arithmetic.factor_common_constant", rules)
+        self.assertEqual(len(rules), len(set(rules)))
+        for rule_id in rules:
+            with self.subTest(rule_id=rule_id):
+                self.assertIsInstance(rule_id, str)
+                self.assertTrue(rule_id.startswith("arithmetic."))
+
     def test_like_terms_plan_combines_after_expansion(self):
         c = Expr.constant
         x = Expr.symbol("x")

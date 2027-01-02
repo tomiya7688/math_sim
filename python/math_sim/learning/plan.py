@@ -60,6 +60,17 @@ _UNSPECIFIED_CONTEXT = object()
 
 
 # {
+#   責務: [available_rules: 適用できる規則 ID を定義順に返す],
+#   処理: [1: 規則表のキーを定義順に取り出す],
+#   引数: [],
+#   戻り値: [規則 ID の列]
+# }
+def available_rules() -> tuple[str, ...]:
+    """List the rule identifiers that execute_plan accepts."""
+    return tuple(_RULES)
+
+
+# {
 #   責務: [RuleRequest: 適用する規則と位置を保持する],
 #   フィールド: [rule_id: 規則識別子, path: 現在の式内の位置]
 # }

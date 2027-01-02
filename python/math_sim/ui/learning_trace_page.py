@@ -5,11 +5,30 @@ import tkinter as tk
 
 from math_sim.application.learning_trace import LearningTraceCommand
 from math_sim.learning.expression import format_expression
-from math_sim.learning.plan import RuleRequest
+from math_sim.learning.plan import RuleRequest, available_rules
 from math_sim.ui import theme
 
 _MAX_RULES = 64
 _PLAY_INTERVAL_MS = 1200
+
+
+# {
+#   責務: [_parse_path_text: 入力された位置の文字列を添字列へ変える],
+#   処理: [1: 空欄なら根を指す空列を返す, 2: カンマで区切って検査する, 3: 整数の列にする],
+#   引数: [text: 例 "0, 1" の位置指定],
+#   戻り値: [添字列],
+#   エラー: [整数でない項目があればValueError]
+# }
+def _parse_path_text(text) -> tuple[int, ...]:
+    if not isinstance(text, str):
+        raise TypeError("path must be text")
+    stripped = text.strip()
+    if not stripped:
+        return ()
+    parts = [part.strip() for part in stripped.split(",")]
+    if any(not (part.isascii() and part.isdigit()) for part in parts):
+        raise ValueError("path must contain nonnegative integers")
+    return tuple(int(part) for part in parts)
 
 
 # {
@@ -60,6 +79,17 @@ class LearningTracePage(tk.Frame):
             self, text="Target: -", bg=theme.BG, fg=theme.TEXT, justify="left"
         )
         self.target.pack(anchor="w")
+        builder = tk.Frame(self, bg=theme.BG)
+        builder.pack(anchor="w")
+        rule_ids = tuple(available_rules())
+        self.rule_choice = tk.StringVar(value=rule_ids[0] if rule_ids else "")
+        tk.OptionMenu(builder, self.rule_choice, *(rule_ids or ("",))).pack(side="left")
+        self.path_text = tk.Entry(builder, width=8)
+        self.path_text.pack(side="left")
+        tk.Button(builder, text="Add step", command=self.add_step).pack(side="left")
+        tk.Button(builder, text="Remove last", command=self.remove_last_step).pack(
+            side="left"
+        )
         self.rules = tk.Text(self, height=6)
         self.rules.pack(fill="x")
         self.exercise.trace_add("write", self._fill_default_rules)
@@ -124,6 +154,69 @@ class LearningTracePage(tk.Frame):
         if self.rules.edit_modified():
             self.rules.edit_modified(False)
             self._invalidate_result()
+
+    # {
+    #   責務: [add_step: 選択した規則と位置を最後のステップとして追加する],
+    #   処理: [1: 位置の入力と現在の規則列を検査する, 2: 上限を確認する, 3: 入力欄を更新する],
+    #   引数: [],
+    #   戻り値: []
+    # }
+    def add_step(self):
+        """Append the selected rule and path to the submitted steps."""
+        try:
+            path = _parse_path_text(self.path_text.get())
+            requests = self._current_requests()
+            if len(requests) >= _MAX_RULES:
+                raise ValueError("Expected between 1 and 64 rules")
+        except (ValueError, TypeError) as exc:
+            self.output.configure(text=str(exc))
+            return
+        self._write_requests(requests + (RuleRequest(self.rule_choice.get(), path),))
+
+    # {
+    #   責務: [remove_last_step: 最後のステップを取り除く],
+    #   処理: [1: 現在の規則列を読む, 2: 空なら理由を表示して終える, 3: 最後を取り除いて書き出す],
+    #   引数: [],
+    #   戻り値: []
+    # }
+    def remove_last_step(self):
+        """Remove the last submitted step, keeping the rest."""
+        try:
+            requests = self._current_requests()
+        except (ValueError, TypeError) as exc:
+            self.output.configure(text=str(exc))
+            return
+        if not requests:
+            self.output.configure(text="There are no steps to remove")
+            return
+        self._write_requests(requests[:-1])
+
+    # {
+    #   責務: [_current_requests: 入力欄の内容を規則要求の列として読む],
+    #   処理: [1: 空欄なら段なしとして扱う, 2: JSON を解釈する],
+    #   引数: [],
+    #   戻り値: [規則要求の列],
+    #   エラー: [JSON や項目が不正ならValueError]
+    # }
+    def _current_requests(self):
+        text = self.rules.get("1.0", "end")
+        if isinstance(text, str) and not text.strip():
+            return ()
+        data = json.loads(text)
+        if not isinstance(data, list) or len(data) > _MAX_RULES:
+            raise ValueError("Expected between 1 and 64 rules")
+        return tuple(self._entry_request(entry) for entry in data)
+
+    # {
+    #   責務: [_write_requests: 規則列を入力欄へ書き戻し、以前の結果を破棄する],
+    #   処理: [1: 入力欄を置き換える, 2: 実行結果を破棄する],
+    #   引数: [requests: 書き戻す規則要求の列],
+    #   戻り値: []
+    # }
+    def _write_requests(self, requests):
+        self.rules.delete("1.0", "end")
+        self.rules.insert("1.0", _requests_json(requests))
+        self._invalidate_result()
 
     # {
     #   責務: [run: 入力された規則列を実行して最初のステップを表示する],
@@ -240,15 +333,23 @@ class LearningTracePage(tk.Frame):
         data = json.loads(text)
         if not isinstance(data, list) or not 1 <= len(data) <= _MAX_RULES:
             raise ValueError("Expected between 1 and 64 rules")
-        requests = []
-        for entry in data:
-            if not isinstance(entry, dict) or set(entry) != {"rule_id", "path"}:
-                raise ValueError("Expected rule_id and path")
-            path = entry["path"]
-            if not isinstance(path, list) or len(path) > _MAX_RULES:
-                raise ValueError("Expected a path of at most 64 indices")
-            requests.append(RuleRequest(entry["rule_id"], tuple(path)))
-        return tuple(requests)
+        return tuple(self._entry_request(entry) for entry in data)
+
+    # {
+    #   責務: [_entry_request: 1つの入力項目を規則要求へ変換する],
+    #   処理: [1: 項目の形と位置の型を検査する, 2: 規則要求を作る],
+    #   引数: [entry: rule_id と path を持つ辞書],
+    #   戻り値: [規則要求],
+    #   エラー: [項目や位置が不正ならValueError]
+    # }
+    @staticmethod
+    def _entry_request(entry):
+        if not isinstance(entry, dict) or set(entry) != {"rule_id", "path"}:
+            raise ValueError("Expected rule_id and path")
+        path = entry["path"]
+        if not isinstance(path, list) or len(path) > _MAX_RULES:
+            raise ValueError("Expected a path of at most 64 indices")
+        return RuleRequest(entry["rule_id"], tuple(path))
 
     # {
     #   責務: [_show_step: 指定位置のステップと照合結果を表示する],
