@@ -49,12 +49,28 @@ class LearningAssessmentCliTests(unittest.TestCase):
         self.assertEqual(result["status"], "conditional")
         self.assertTrue(result["conditions"])
 
+    def test_omitted_rules_use_the_exercise_defaults(self):
+        code, output, error = self.invoke({"exercise": "like_terms"})
+        self.assertEqual(code, 0)
+        self.assertEqual(error, "")
+        self.assertEqual(json.loads(output)["status"], "unverified")
+        explicit = self.invoke(
+            {
+                "exercise": "factor",
+                "rules": [{"rule_id": "arithmetic.factor_common_constant", "path": []}],
+            }
+        )
+        default = self.invoke({"exercise": "factor"})
+        self.assertEqual(default, explicit)
+
     def test_invalid_input_is_reported_on_stderr(self):
         for payload in (
             "{",
             [],
             {},
+            {"exercise": "unknown"},
             {"exercise": "unknown", "rules": []},
+            {"exercise": "addition", "rules": None},
             {"exercise": "addition", "rules": []},
             {"exercise": "addition", "rules": [{"rule_id": "unknown", "path": []}]},
             {
