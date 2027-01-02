@@ -124,14 +124,7 @@ class LearningTracePage(tk.Frame):
         ):
             tk.Button(buttons, text=label, command=command).pack(side="left")
 
-        self.hints = tk.Label(
-            self,
-            text="",
-            bg=theme.BG,
-            fg=theme.TEXT,
-            justify="left",
-            wraplength=700,
-        )
+        self.hints = tk.Frame(self, bg=theme.BG)
         self.hints.pack(anchor="w")
 
         self.output = tk.Label(
@@ -184,26 +177,68 @@ class LearningTracePage(tk.Frame):
             self._invalidate_result()
 
     # {
-    #   責務: [suggest_steps: 表示中の式に適用できる規則と位置を一覧する],
-    #   処理: [1: 対象の式を決める, 2: 適用できる規則を集める, 3: 無ければ理由を、あれば一覧を表示する],
+    #   責務: [suggest_steps: 表示中の式に適用できる規則を押せる行として並べる],
+    #   処理: [1: 以前の候補を消す, 2: 適用できる規則を集める, 3: 理由または押せる行を並べる],
     #   引数: [],
     #   戻り値: []
     # }
     def suggest_steps(self):
-        """List the rules and positions that can be applied to the current expression."""
+        """Show the applicable rules as rows that append the step when pressed."""
+        for child in self.hints.winfo_children():
+            child.destroy()
         try:
-            hints = applicable_steps(self._hint_expression())
+            actions = self.hint_actions()
         except (ValueError, TypeError, RecursionError) as exc:
-            self.hints.configure(text=str(exc))
+            self._show_hint_message(str(exc))
             return
-        if not hints:
-            self.hints.configure(text="No rule can be applied")
+        if not actions:
+            self._show_hint_message("No rule can be applied")
             return
-        self.hints.configure(
-            text="\n".join(
-                f"{hint.rule_id} at path {list(hint.path)}" for hint in hints
-            )
+        for label, hint in actions:
+            tk.Button(
+                self.hints,
+                text=label,
+                command=lambda hint=hint: self.add_hint_step(hint),
+            ).pack(anchor="w")
+
+    # {
+    #   責務: [_show_hint_message: 候補の代わりに理由を1行で出す],
+    #   処理: [1: 表示用のラベルを置く],
+    #   引数: [message: 表示する文],
+    #   戻り値: []
+    # }
+    def _show_hint_message(self, message):
+        tk.Label(self.hints, text=message, bg=theme.BG, fg=theme.TEXT).pack(anchor="w")
+
+    # {
+    #   責務: [hint_actions: 表示中の式に対する候補の表示名と要求を返す],
+    #   処理: [1: 対象の式を決める, 2: 適用できる規則を表示名付きで並べる],
+    #   引数: [],
+    #   戻り値: [表示名と規則要求の組の列],
+    #   エラー: [課題が不明ならValueError]
+    # }
+    def hint_actions(self):
+        return tuple(
+            (f"{hint.rule_id} at path {list(hint.path)}", hint)
+            for hint in applicable_steps(self._hint_expression())
         )
+
+    # {
+    #   責務: [add_hint_step: 候補の規則要求を最後のステップとして追加する],
+    #   処理: [1: 現在の規則列を読む, 2: 上限を確認する, 3: 入力欄を更新する],
+    #   引数: [hint: 追加する規則要求],
+    #   戻り値: []
+    # }
+    def add_hint_step(self, hint):
+        """Append a suggested rule request to the submitted steps."""
+        try:
+            requests = self._current_requests()
+            if len(requests) >= _MAX_RULES:
+                raise ValueError("Expected between 1 and 64 rules")
+        except (ValueError, TypeError) as exc:
+            self.output.configure(text=str(exc))
+            return
+        self._write_requests(requests + (hint,))
 
     # {
     #   責務: [_hint_expression: ヒントの対象にする現在の式を決める],

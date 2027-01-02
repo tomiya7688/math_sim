@@ -1,6 +1,7 @@
 """Tests for the preset learning exercise application command."""
 
 import unittest
+from fractions import Fraction
 
 from math_sim.application.learning_trace import LearningTraceCommand
 from math_sim.learning.assessment import AssessmentStatus
@@ -12,8 +13,41 @@ class LearningTraceCommandTests(unittest.TestCase):
     def test_exercise_names_keep_definition_order(self):
         self.assertEqual(
             LearningTraceCommand().exercise_names(),
-            ("addition", "power_zero", "distribution", "like_terms", "factor"),
+            (
+                "addition",
+                "power_zero",
+                "distribution",
+                "like_terms",
+                "factor",
+                "reciprocal_cancel",
+                "fraction_distribute",
+            ),
         )
+
+    def test_reciprocal_cancel_exercise_is_conditional(self):
+        command = LearningTraceCommand()
+        result = command.execute(
+            "reciprocal_cancel", command.default_requests("reciprocal_cancel")
+        )
+        self.assertEqual(len(result.trace.steps), 1)
+        self.assertEqual(result.trace.steps[0].output_expr, Expr.constant(1))
+        self.assertEqual(result.assessment.status, AssessmentStatus.CONDITIONAL)
+        self.assertTrue(result.assessment.conditions)
+
+    def test_fraction_distribute_exercise_reaches_the_target_in_two_steps(self):
+        command = LearningTraceCommand()
+        result = command.execute(
+            "fraction_distribute", command.default_requests("fraction_distribute")
+        )
+        self.assertEqual(len(result.trace.steps), 2)
+        self.assertEqual(
+            result.trace.steps[1].output_expr,
+            Expr.add(
+                Expr.multiply(Expr.constant(Fraction(1, 2)), Expr.symbol("x")),
+                Expr.constant(2),
+            ),
+        )
+        self.assertEqual(result.assessment.status, AssessmentStatus.UNVERIFIED)
 
     def test_factor_exercise_reaches_the_target_in_one_step(self):
         command = LearningTraceCommand()

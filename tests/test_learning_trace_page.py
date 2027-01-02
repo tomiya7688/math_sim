@@ -2,12 +2,13 @@
 
 import json
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 try:
     from math_sim.application.learning_trace import LearningTraceCommand
     from math_sim.learning.assessment import AssessmentStatus, TraceAssessment
     from math_sim.learning.expression import Expr
+    from math_sim.learning.plan import RuleRequest
     from math_sim.learning.trace import CalculationStep, CalculationTrace
     from math_sim.ui.learning_trace_page import LearningTracePage
 except ModuleNotFoundError as exc:
@@ -169,15 +170,19 @@ class LearningTracePageTests(unittest.TestCase):
         self.assertEqual(self.rendered(page), "There are no steps to remove")
         page.rules.insert.assert_not_called()
 
-    def test_suggest_steps_lists_rules_for_the_exercise_source(self):
+    def test_hint_actions_name_the_suggested_steps(self):
         page = self.make_page("", exercise="addition")
         page.result = None
-        page.hints = Mock()
-        page.suggest_steps()
-        text = page.hints.configure.call_args.kwargs["text"]
-        self.assertIn("arithmetic.add_constants at path []", text)
+        actions = page.hint_actions()
+        self.assertIn(
+            (
+                "arithmetic.add_constants at path []",
+                RuleRequest("arithmetic.add_constants"),
+            ),
+            actions,
+        )
 
-    def test_suggest_steps_uses_the_displayed_step_output(self):
+    def test_hint_actions_use_the_displayed_step_output(self):
         steps = (
             CalculationStep(
                 "step-one",
@@ -191,19 +196,50 @@ class LearningTracePageTests(unittest.TestCase):
         page = self.make_page("", exercise="unknown")
         page.result = Mock(trace=CalculationTrace(steps), assessment=assessment)
         page.step_index = 0
+        labels = [label for label, _ in page.hint_actions()]
+        self.assertIn("arithmetic.add_constants at path []", labels)
+
+    def test_suggest_steps_renders_a_button_per_hint(self):
+        page = self.make_page("", exercise="addition")
+        page.result = None
         page.hints = Mock()
-        page.suggest_steps()
-        text = page.hints.configure.call_args.kwargs["text"]
-        self.assertIn("arithmetic.add_constants at path []", text)
+        page.hints.winfo_children.return_value = []
+        with patch("math_sim.ui.learning_trace_page.tk.Button") as button:
+            page.suggest_steps()
+        button.return_value.pack.assert_called_once_with(anchor="w")
+        self.assertIn(
+            "arithmetic.add_constants at path []", button.call_args.kwargs["text"]
+        )
+        command = button.call_args.kwargs["command"]
+        page.rules = Mock()
+        page.rules.get.return_value = "[]"
+        command()
+        self.assertEqual(
+            page.rules.insert.call_args.args[1],
+            '[{"rule_id": "arithmetic.add_constants", "path": []}]',
+        )
 
     def test_suggest_steps_reports_unknown_exercises(self):
         page = self.make_page("", exercise="unknown")
         page.result = None
         page.hints = Mock()
-        page.suggest_steps()
+        page.hints.winfo_children.return_value = []
+        with patch("math_sim.ui.learning_trace_page.tk.Label") as label:
+            page.suggest_steps()
+        self.assertEqual(label.call_args.kwargs["text"], "Unknown exercise")
+
+    def test_add_hint_step_appends_the_hint_and_reports_invalid_rules(self):
+        page = self.make_page('[{"rule_id": "arithmetic.add_constants", "path": []}]')
+        page.add_hint_step(RuleRequest("arithmetic.combine_like_terms", (0,)))
         self.assertEqual(
-            page.hints.configure.call_args.kwargs["text"], "Unknown exercise"
+            page.rules.insert.call_args.args[1],
+            '[{"rule_id": "arithmetic.add_constants", "path": []}, '
+            '{"rule_id": "arithmetic.combine_like_terms", "path": [0]}]',
         )
+        broken = self.make_page("not json")
+        broken.add_hint_step(RuleRequest("arithmetic.add_constants"))
+        self.assertEqual(self.rendered(broken), "rules must be a JSON array")
+        broken.rules.insert.assert_not_called()
 
     def test_path_text_parsing(self):
         from math_sim.ui.learning_trace_page import _parse_path_text
