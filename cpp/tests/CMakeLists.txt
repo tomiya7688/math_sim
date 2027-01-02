@@ -2,3 +2,8 @@ add_executable(physics_core_test physics_core_test.cpp)
 target_include_directories(physics_core_test PRIVATE ${CMAKE_SOURCE_DIR}/cpp/include)
 target_compile_features(physics_core_test PRIVATE cxx_std_17)
 add_test(NAME physics_core_test COMMAND physics_core_test)
+
+add_executable(cutoff_frequency_test cutoff_frequency_test.cpp)
+target_include_directories(cutoff_frequency_test PRIVATE ${CMAKE_SOURCE_DIR}/cpp/include)
+target_compile_features(cutoff_frequency_test PRIVATE cxx_std_17)
+add_test(NAME cutoff_frequency_test COMMAND cutoff_frequency_test)

@@ -24,11 +24,17 @@ class EngineProcess:
             return packaged
 
         repo_root = Path(__file__).resolve().parents[3]
+        # 探索順は「同梱 → 単一構成のビルド → 構成別のビルド」で、最初に見つかったものを使う
         candidates = (
             repo_root / "build" / "engines" / self.executable_name,
             repo_root / "build" / self.executable_name,
             repo_root / "build" / "Release" / "engines" / self.executable_name,
             repo_root / "build" / "Debug" / "engines" / self.executable_name,
+        )
+        # Visual Studio などの複数構成ジェネレータは build/engines/<構成>/ へ出力する
+        candidates = candidates + tuple(
+            repo_root / "build" / "engines" / config / self.executable_name
+            for config in ("Release", "Debug", "RelWithDebInfo", "MinSizeRel")
         )
         for candidate in candidates:
             if candidate.exists():
@@ -52,7 +58,9 @@ class EngineProcess:
             capture_output=True,
             text=True,
             encoding="utf-8",
-            timeout=self.timeout_seconds if timeout_seconds is None else timeout_seconds,
+            timeout=self.timeout_seconds
+            if timeout_seconds is None
+            else timeout_seconds,
         )
         if completed.returncode != 0:
             stderr = completed.stderr.strip()
@@ -63,11 +71,7 @@ class EngineProcess:
         try:
             payload = json.loads(completed.stdout)
         except json.JSONDecodeError as exc:
-            raise RuntimeError(
-                f"Engine '{self.name}' returned invalid JSON"
-            ) from exc
+            raise RuntimeError(f"Engine '{self.name}' returned invalid JSON") from exc
         if not isinstance(payload, dict):
-            raise RuntimeError(
-                f"Engine '{self.name}' JSON root must be an object"
-            )
+            raise RuntimeError(f"Engine '{self.name}' JSON root must be an object")
         return payload

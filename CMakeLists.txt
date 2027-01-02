@@ -34,6 +34,7 @@ add_subdirectory(cpp/engines/pathfinding)
 add_subdirectory(cpp/engines/pathfinding_advanced)
 add_subdirectory(cpp/engines/pathfinding_replanning)
 add_subdirectory(cpp/engines/maze)
+add_subdirectory(cpp/engines/cutoff_frequency)
 
 if(BUILD_TESTING)
     add_subdirectory(cpp/tests)

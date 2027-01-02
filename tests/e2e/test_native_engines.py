@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 
+from math_sim.engines.cutoff_frequency import cutoff_frequency
 from math_sim.engines.maze import generate_and_solve_maze
 from math_sim.engines.mlp import train_logic_gate as train_mlp
 from math_sim.engines.monte_carlo import estimate_pi, integrate_expression
@@ -13,6 +14,17 @@ from math_sim.engines.random_tree import generate_tree
 
 
 class NativeEngineE2ETests(unittest.TestCase):
+    def test_cutoff_frequency_subprocess(self):
+        result = cutoff_frequency(1000.0, 1.0e-6)
+        self.assertAlmostEqual(result.time_constant, 0.001, places=12)
+        self.assertAlmostEqual(result.angular_cutoff, 1000.0, places=6)
+        self.assertAlmostEqual(result.cutoff_hz, 159.15494309189535, places=9)
+        self.assertEqual(result.unit, "Hz")
+        self.assertEqual(
+            [step.id for step in result.steps],
+            ["time_constant", "angular_cutoff", "cutoff"],
+        )
+
     def test_monte_carlo_subprocess(self):
         result = estimate_pi(samples=2_000, seed=1)
         self.assertEqual(result["simulation"], "monte_carlo_pi")
