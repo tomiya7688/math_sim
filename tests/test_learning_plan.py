@@ -4,6 +4,7 @@ import unittest
 from dataclasses import FrozenInstanceError
 from fractions import Fraction
 
+from math_sim.learning.assessment import AssessmentStatus
 from math_sim.learning.expression import Expr, ExpressionContext
 from math_sim.learning.plan import RuleRequest, execute_plan, validate_trace_replay
 from math_sim.learning.trace import CalculationTrace, VerificationStatus
@@ -278,6 +279,46 @@ class LearningPlanTests(unittest.TestCase):
                     trace = execute_plan(source, (hint,))
                     self.assertEqual(trace.steps[0].rule_id, hint.rule_id)
                     self.assertEqual(trace.steps[0].expression_path, hint.path)
+
+    def test_shortest_plan_reaches_the_target(self):
+        from math_sim.learning.plan import shortest_plan
+
+        c = Expr.constant
+        x = Expr.symbol("x")
+        source = Expr.add(Expr.multiply(c(2), x), Expr.multiply(c(4), x), c(6))
+        target = Expr.add(Expr.multiply(c(6), x), c(6))
+        plan = shortest_plan(source, target)
+        self.assertIsNotNone(plan)
+        trace = execute_plan(source, plan)
+        self.assertEqual(trace.steps[-1].output_expr, target)
+        self.assertEqual(shortest_plan(source, source), ())
+        unreachable = Expr.multiply(c(2), x)
+        self.assertIsNone(shortest_plan(source, unreachable, max_depth=1, max_states=2))
+
+    def test_shortest_plan_validates_arguments(self):
+        from math_sim.learning.plan import shortest_plan
+
+        for value in ("x", 3, None):
+            with self.subTest(value=value), self.assertRaises(TypeError):
+                shortest_plan(value, Expr.constant(1))
+        for kwargs in ({"max_depth": 0}, {"max_depth": True}, {"max_states": 0}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                shortest_plan(Expr.constant(1), Expr.constant(2), **kwargs)
+
+    def test_shortest_plan_finds_every_preset(self):
+        from math_sim.application.learning_trace import LearningTraceCommand
+        from math_sim.learning.plan import shortest_plan
+
+        command = LearningTraceCommand()
+        for exercise in command.exercise_names():
+            with self.subTest(exercise=exercise):
+                source, target = command.expected_expressions(exercise)
+                plan = shortest_plan(source, target)
+                self.assertIsNotNone(plan)
+                result = command.execute(exercise, plan)
+                self.assertNotEqual(
+                    result.assessment.status, AssessmentStatus.INCOMPLETE
+                )
 
     def test_applicable_steps_rejects_non_expressions(self):
         from math_sim.learning.plan import applicable_steps

@@ -5,7 +5,12 @@ import tkinter as tk
 
 from math_sim.application.learning_trace import LearningTraceCommand
 from math_sim.learning.expression import format_expression
-from math_sim.learning.plan import RuleRequest, applicable_steps, available_rules
+from math_sim.learning.plan import (
+    RuleRequest,
+    applicable_steps,
+    available_rules,
+    shortest_plan,
+)
 from math_sim.ui import theme
 
 _MAX_RULES = 64
@@ -121,6 +126,7 @@ class LearningTracePage(tk.Frame):
             ("Play", self.start_play),
             ("Stop", self.stop_play),
             ("Suggest steps", self.suggest_steps),
+            ("Solve", self.solve_exercise),
         ):
             tk.Button(buttons, text=label, command=command).pack(side="left")
 
@@ -219,6 +225,30 @@ class LearningTracePage(tk.Frame):
     # }
     def _show_hint_message(self, message):
         tk.Label(self.hints, text=message, bg=theme.BG, fg=theme.TEXT).pack(anchor="w")
+
+    # {
+    #   責務: [solve_exercise: 課題の開始式から目標式までの最短の規則列を入力欄へ入れる],
+    #   処理: [1: 開始式と目標式を得る, 2: 最短の規則列を探す, 3: 結果に応じて入力欄か理由を表示する],
+    #   引数: [],
+    #   戻り値: []
+    # }
+    def solve_exercise(self):
+        """Fill the rules box with a shortest plan for the selected exercise."""
+        try:
+            source, target = self._command_factory().expected_expressions(
+                self.exercise.get()
+            )
+            plan = shortest_plan(source, target)
+        except (ValueError, TypeError, RecursionError) as exc:
+            self.output.configure(text=str(exc))
+            return
+        if plan is None:
+            self.output.configure(text="No plan was found within the search limits")
+            return
+        if not plan:
+            self.output.configure(text="The exercise already starts at its target")
+            return
+        self._write_requests(plan)
 
     # {
     #   責務: [hint_actions: 表示中の式に対する候補の表示名と要求を返す],
