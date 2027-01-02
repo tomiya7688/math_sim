@@ -264,6 +264,10 @@ print(assessment.status)
 {"exercise":"addition","rules":[{"rule_id":"arithmetic.add_constants","path":[]}]}
 ```
 
+`rules` を省略すると、その課題の既定の規則列（`LearningTraceCommand.default_requests`）を使う。
+例えば `{"exercise":"like_terms"}` だけで三段階の途中式を照合できる。
+`rules` に `null` や空配列を明示した場合は、規則列の指定が不正として標準エラーへ理由を返す。
+
 `addition` は 2 + 3 から 5、`power_zero` は x^0 から 1、`distribution` は 2 * (x + 3) から 2 * x + 6、
 `like_terms` は 2 * (x + 3) + 4 * x から 6 * x + 6、`factor` は 4 * x + 6 から 2 * (2 * x + 3) を目標とする。
 いずれも解釈文脈は `None` で、期待式は課題側の固定値を使う。
