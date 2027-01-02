@@ -53,6 +53,7 @@ Math DSL の実装言語は #421 の ADR、形式証明は #232（Lean 4/Mathlib
 | Pythonシミュレーション | `python/math_sim/engines/`・`simulations/` | 関連する `tests/` のみ |
 | 学習トレース・途中式の表示 | `python/math_sim/ui/learning_trace_page.py` | `python/math_sim/application/learning_trace.py`、`tests/test_learning_trace_page.py` |
 | C++シミュレーション | 対象の `cpp/engines/<name>/` と `cpp/include/math_sim/` | `cpp/tests/`、該当エンジンの `CMakeLists.txt` |
+| 信号処理の教材（遮断周波数） | `python/math_sim/ui/cutoff_frequency_page.py`、`cpp/engines/cutoff_frequency/` | `python/math_sim/engines/cutoff_frequency.py`、`python/math_sim/catalog.py`、`tests/test_cutoff_frequency_page.py` |
 | Windows配布・CI | `.github/workflows/` | `packaging/`、`tools/package/`、そのworkflowが参照する設定 |
 
 ## 読み進める順番

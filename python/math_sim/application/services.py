@@ -3,6 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from math_sim.engines.cutoff_frequency import (
+    CutoffFrequencyResult,
+    cutoff_frequency,
+)
 from math_sim.engines.maze import generate_and_solve_maze
 from math_sim.engines.mlp import train_logic_gate as train_mlp
 from math_sim.engines.monte_carlo import MonteCarloIntegralResult, integrate_expression
@@ -147,6 +151,27 @@ class MlpService:
         )
 
 
+# {
+#   責務: [CutoffFrequencyService: 遮断周波数の計算をアプリケーションへ提供する],
+#   フィールド: [runner: 計算を行う関数]
+# }
+class CutoffFrequencyService:
+    def __init__(
+        self,
+        runner: Callable[..., CutoffFrequencyResult] = cutoff_frequency,
+    ) -> None:
+        self._runner = runner
+
+    # {
+    #   責務: [compute: 抵抗と静電容量から遮断周波数を求める],
+    #   処理: [1: 計算関数へ値を渡す, 2: 結果を返す],
+    #   引数: [resistance: 抵抗（オーム）, capacitance: 静電容量（ファラド）],
+    #   戻り値: [遮断周波数の結果]
+    # }
+    def compute(self, resistance: float, capacitance: float) -> CutoffFrequencyResult:
+        return self._runner(resistance, capacitance)
+
+
 @dataclass(frozen=True)
 class ApplicationServices:
     navigation: NavigationModel
@@ -156,6 +181,9 @@ class ApplicationServices:
     perceptron: PerceptronService
     mlp: MlpService
     user_functions: UserFunctionService = field(default_factory=UserFunctionService)
+    cutoff_frequency: CutoffFrequencyService = field(
+        default_factory=CutoffFrequencyService
+    )
 
     @classmethod
     def default(cls) -> "ApplicationServices":
