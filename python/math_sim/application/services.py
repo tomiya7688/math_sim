@@ -156,6 +156,12 @@ class MlpService:
 #   フィールド: [runner: 計算を行う関数]
 # }
 class CutoffFrequencyService:
+    # {
+    #   責務: [__init__: 遮断周波数の計算関数を保持する],
+    #   処理: [1: 計算関数を保存する],
+    #   引数: [runner: 計算を行う関数],
+    #   戻り値: []
+    # }
     def __init__(
         self,
         runner: Callable[..., CutoffFrequencyResult] = cutoff_frequency,
