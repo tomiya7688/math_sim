@@ -1,6 +1,7 @@
 """Application entry point for running a preset learning exercise."""
 
 from dataclasses import dataclass
+from fractions import Fraction
 
 from math_sim.application.learning_assessment import AssessLearningTraceCommand
 from math_sim.learning.assessment import TraceAssessment
@@ -50,6 +51,26 @@ _PRESET_EXERCISES = {
             ),
         ),
         (RuleRequest("arithmetic.factor_common_constant"),),
+    ),
+    "reciprocal_cancel": (
+        Expr.multiply(
+            Expr.symbol("x"), Expr.power(Expr.symbol("x"), Expr.constant(-1))
+        ),
+        Expr.constant(1),
+        (RuleRequest("arithmetic.cancel_reciprocal_product"),),
+    ),
+    "fraction_distribute": (
+        Expr.multiply(
+            Expr.constant(Fraction(1, 2)), Expr.add(Expr.symbol("x"), Expr.constant(4))
+        ),
+        Expr.add(
+            Expr.multiply(Expr.constant(Fraction(1, 2)), Expr.symbol("x")),
+            Expr.constant(2),
+        ),
+        (
+            RuleRequest("arithmetic.distribute_multiplication"),
+            RuleRequest("arithmetic.multiply_constants", (1,)),
+        ),
     ),
 }
 

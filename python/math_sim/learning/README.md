@@ -272,7 +272,9 @@ print(assessment.status)
 `rules` に `null` や空配列を明示した場合は、規則列の指定が不正として標準エラーへ理由を返す。
 
 `addition` は 2 + 3 から 5、`power_zero` は x^0 から 1、`distribution` は 2 * (x + 3) から 2 * x + 6、
-`like_terms` は 2 * (x + 3) + 4 * x から 6 * x + 6、`factor` は 4 * x + 6 から 2 * (2 * x + 3) を目標とする。
+`like_terms` は 2 * (x + 3) + 4 * x から 6 * x + 6、`factor` は 4 * x + 6 から 2 * (2 * x + 3)、
+`reciprocal_cancel` は x * x^-1 から 1、`fraction_distribute` は (1/2) * (x + 4) から (1/2) * x + 2 を目標とする。
+`reciprocal_cancel` は底が非ゼロという条件を残すため、照合結果は条件付きになる。
 いずれも解釈文脈は `None` で、期待式は課題側の固定値を使う。
 `distribution` は `arithmetic.distribute_multiplication` の後に対象位置 `[1]` の
 `arithmetic.multiply_constants` を適用すると目標式に到達する二段階の課題である。
@@ -310,7 +312,10 @@ Add step は選択した規則を規則列の末尾へ足し、Remove last は�
 規則列が空になったときは `[]` を書き、実行時に規則数が足りないことを表示する。
 位置に整数以外が入っている場合や規則列が JSON として不正な場合は、理由を表示して書き換えない。
 Suggest steps は表示中のステップの出力式（未実行なら課題の開始式）に対して
-`applicable_steps` を呼び、適用できる規則と位置を一覧する。
+`applicable_steps` を呼び、適用できる規則と位置を押せる行として並べる。
+行を押すと、その規則と位置を最後のステップとして規則列へ追加する。
+候補がない場合や課題が不明な場合は、候補の代わりに理由を1行で表示する。
+規則列を編集すると実行結果と候補行を破棄し、古い候補を押してしまわないようにする。
 規則列が JSON として不正な場合は `rules must be a JSON array` と表示する。
 自動再生は 1200 ミリ秒ごとに次のステップへ進み、末尾のステップで止まる。
 末尾から再生したときは先頭へ戻ってから進み、Stop は予約済みの表示だけを取り消す。
