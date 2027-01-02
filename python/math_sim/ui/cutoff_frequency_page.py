@@ -2,7 +2,6 @@
 
 import tkinter as tk
 
-from math_sim.engines.cutoff_frequency import cutoff_frequency
 from math_sim.ui import theme
 
 
@@ -38,8 +37,9 @@ class CutoffFrequencyPage(tk.Frame):
     #   引数: [parent: 親ウィジェット, calculator: 計算を行う関数],
     #   戻り値: []
     # }
-    def __init__(self, parent, calculator=cutoff_frequency):
+    def __init__(self, parent, calculator):
         super().__init__(parent, bg=theme.BG)
+        # UI はエンジンアダプタを直接呼ばず、構成ルートから渡されたサービスを使う
         self._calculator = calculator
         self.resistance = tk.StringVar(value="1000")
         self.capacitance = tk.StringVar(value="0.000001")
