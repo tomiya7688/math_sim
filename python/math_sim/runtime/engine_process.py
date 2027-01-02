@@ -57,7 +57,9 @@ class EngineProcess:
             capture_output=True,
             text=True,
             encoding="utf-8",
-            timeout=self.timeout_seconds if timeout_seconds is None else timeout_seconds,
+            timeout=self.timeout_seconds
+            if timeout_seconds is None
+            else timeout_seconds,
         )
         if completed.returncode != 0:
             stderr = completed.stderr.strip()
@@ -68,11 +70,7 @@ class EngineProcess:
         try:
             payload = json.loads(completed.stdout)
         except json.JSONDecodeError as exc:
-            raise RuntimeError(
-                f"Engine '{self.name}' returned invalid JSON"
-            ) from exc
+            raise RuntimeError(f"Engine '{self.name}' returned invalid JSON") from exc
         if not isinstance(payload, dict):
-            raise RuntimeError(
-                f"Engine '{self.name}' JSON root must be an object"
-            )
+            raise RuntimeError(f"Engine '{self.name}' JSON root must be an object")
         return payload
